@@ -1,0 +1,63 @@
+{
+  "cutoff_t1": "2026-11-15T18:00:00Z",
+  "salesforce_updates": [
+    {
+      "Id": "003SF000012",
+      "FirstName": "Mateo",
+      "LastName": "Silva",
+      "Email": "msilva@meridianhealth.org",
+      "Title": "VP of IT",
+      "Phone": "+1-617-555-0177",
+      "MobilePhone": null,
+      "AccountId": "001SF000010",
+      "AccountName": "Meridian Health",
+      "AccountDomain": "meridianhealth.org",
+      "Department": "IT",
+      "LastModifiedDate": "2026-11-16T09:15:00Z"
+    },
+    {
+      "Id": "003SF000016",
+      "FirstName": "Victor",
+      "LastName": "Alvarez",
+      "Email": "victor.alvarez@kestrelbio.io",
+      "Title": "Clinical Data Manager",
+      "Phone": "+1-617-555-0199",
+      "MobilePhone": null,
+      "AccountId": "001SF000006",
+      "AccountName": "Kestrel Bio",
+      "AccountDomain": "kestrelbio.io",
+      "Department": "Clinical Ops",
+      "LastModifiedDate": "2026-11-16T10:45:00Z"
+    }
+  ],
+  "hubspot_updates": [
+    {
+      "hs_object_id": "hs-1015",
+      "firstname": "Mateo",
+      "lastname": "Silva",
+      "email": "msilva@meridianhealth.org",
+      "jobtitle": "Vice President, Information Technology",
+      "phone": "617-555-0177",
+      "mobilephone": null,
+      "associatedcompanyid": "hs-comp-010",
+      "company": "Meridian Health",
+      "company_domain": "meridianhealth.org",
+      "lifecyclestage": "opportunity",
+      "hs_lastmodifieddate": "2026-11-16T09:30:00Z"
+    },
+    {
+      "hs_object_id": "hs-1011",
+      "firstname": "Clara",
+      "lastname": "Oswald",
+      "email": "clara.oswald@stratoscloud.io",
+      "jobtitle": "Principal Cloud Architect",
+      "phone": "+1-650-555-0121",
+      "mobilephone": null,
+      "associatedcompanyid": "hs-comp-009",
+      "company": "Stratos Cloud",
+      "company_domain": "stratoscloud.io",
+      "lifecyclestage": "opportunity",
+      "hs_lastmodifieddate": "2026-11-16T11:20:00Z"
+    }
+  ]
+}

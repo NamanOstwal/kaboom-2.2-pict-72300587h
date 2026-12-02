@@ -7,3 +7,15 @@ __pycache__/
 venv/
 node_modules/
 .DS_Store
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+.pytest_cache/
+.next/
+out/
+dist/
+build/
+coverage/
+*.log

@@ -1,0 +1,264 @@
+[
+  {
+    "activity_id": "act-001",
+    "type": "email",
+    "timestamp": "2026-11-11T11:05:00Z",
+    "account_name": "Northwind Logistics",
+    "participants": [
+      "Elena Rostova",
+      "erostova@northwindlogistics.io",
+      "elena.rostova@vandelaysystems.com",
+      "Maya Lin"
+    ],
+    "subject": "Re: Northwind Expansion Kickoff & New Contact Info",
+    "snippet": "Hi Maya - quick heads-up that I recently joined Northwind Logistics as VP of Operations after wrapping up my Director role at Vandelay Systems last month. Please update my contact email to erostova@northwindlogistics.io going forward."
+  },
+  {
+    "activity_id": "act-002",
+    "type": "call_transcript",
+    "timestamp": "2026-11-12T15:30:00Z",
+    "account_name": "Northwind Logistics",
+    "participants": [
+      "Maya Lin",
+      "Elena Rostova",
+      "Liam O'Connor"
+    ],
+    "subject": "Northwind Q4 Platform Architecture Review",
+    "snippet": "Maya Lin: Welcome aboard at Northwind, Elena! Elena Rostova: Thanks Maya - having deployed your stack at Vandelay Systems, I want Liam and me to align Northwind Logistics on the same rollout timeline."
+  },
+  {
+    "activity_id": "act-003",
+    "type": "call_transcript",
+    "timestamp": "2026-11-13T17:00:00Z",
+    "account_name": "Stratos Cloud",
+    "participants": [
+      "Samir Rao",
+      "Julian Mercer",
+      "j.mercer@stratoscloud.io"
+    ],
+    "subject": "Stratos Cloud Security & Pricing Sync",
+    "snippet": "Samir Rao: Thanks for making time today, Julian. Julian Mercer (Head of Sales, Stratos Cloud): Happy to review the Stratos Multi-Region Upgrade; my formal title on the order form is Vice President of Sales so legal can countersign Friday."
+  },
+  {
+    "activity_id": "act-004",
+    "type": "meeting_note",
+    "timestamp": "2026-11-10T16:15:00Z",
+    "account_name": "Aperture Analytics",
+    "participants": [
+      "Jordan Vance",
+      "Marcus Vance",
+      "Priya Nair",
+      "sales@aperture-analytics.io"
+    ],
+    "subject": "Aperture Discovery Recap",
+    "snippet": "Attended by Marcus Vance (AE) and Priya Nair (Sales Ops). Note: Aperture routes inbound vendor threads through sales@aperture-analytics.io, which multiple team members monitor."
+  },
+  {
+    "activity_id": "act-005",
+    "type": "email",
+    "timestamp": "2026-11-11T14:45:00Z",
+    "account_name": "Aperture Analytics",
+    "participants": [
+      "Devon Brooks",
+      "sales@aperture-analytics.io",
+      "Jordan Vance"
+    ],
+    "subject": "Aperture Data Connectors Demo Slots",
+    "snippet": "Hi Jordan, Devon Brooks here from the Business Development team at Aperture Analytics replying from our shared sales@aperture-analytics.io alias. Can we schedule Thursday?"
+  },
+  {
+    "activity_id": "act-006",
+    "type": "email",
+    "timestamp": "2026-11-08T10:15:00Z",
+    "account_name": "Kestrel Bio",
+    "participants": [
+      "Samir Rao",
+      "Robert Alvarez",
+      "Bob Alvarez",
+      "r.alvarez@kestrelbio.io"
+    ],
+    "subject": "Kestrel Lab Compliance SSO Setup",
+    "snippet": "Hi Samir, Bob Alvarez (Robert Alvarez) from Kestrel IT here. Both r.alvarez@kestrelbio.io and bob.alvarez@kestrelbio.io deliver to my inbox; feel free to send the SOC2 packet to either."
+  },
+  {
+    "activity_id": "act-007",
+    "type": "meeting_note",
+    "timestamp": "2026-11-08T14:30:00Z",
+    "account_name": "Foundry Robotics",
+    "participants": [
+      "Jordan Vance",
+      "Katrina Lindqvist",
+      "katrina.lindqvist@foundryrobotics.ai"
+    ],
+    "subject": "Foundry Robotics Pilot Architecture",
+    "snippet": "Met with Katrina Lindqvist (Head of Engineering at Foundry Robotics). Action item: Jordan to send edge telemetry API specs by Tuesday."
+  },
+  {
+    "activity_id": "act-008",
+    "type": "call_transcript",
+    "timestamp": "2026-11-11T09:30:00Z",
+    "account_name": "Harborline Retail",
+    "participants": [
+      "Maya Lin",
+      "Ananya Deshmukh",
+      "ananya.d@harborlineretail.com"
+    ],
+    "subject": "Harborline POS Sync Milestone Check-in",
+    "snippet": "Ananya Deshmukh: We need Net 30 payment terms on the Harborline Retail amendment. Maya Lin: Confirmed, I will share the updated order form with legal today."
+  },
+  {
+    "activity_id": "act-009",
+    "type": "email",
+    "timestamp": "2026-11-09T09:00:00Z",
+    "account_name": "Solis Energy",
+    "participants": [
+      "Jordan Vance",
+      "David Chen",
+      "d.chen@solisenergy.com"
+    ],
+    "subject": "Solis Grid Analytics Procurement Review",
+    "snippet": "Hi Jordan, David Chen in Procurement at Solis Energy. Please send the redlined MSA for our 36-month term length review."
+  },
+  {
+    "activity_id": "act-010",
+    "type": "badge_scan",
+    "timestamp": "2026-11-09T11:00:00Z",
+    "account_name": "Meridian Health",
+    "participants": [
+      "Maya Lin",
+      "David Chen",
+      "david.chen@meridianhealth.org"
+    ],
+    "subject": "HealthTech Summit Booth Scan",
+    "snippet": "Badge scan at HealthTech Summit: David Chen, IT Security Manager at Meridian Health (david.chen@meridianhealth.org). Interested in HIPAA audit logging."
+  },
+  {
+    "activity_id": "act-011",
+    "type": "email",
+    "timestamp": "2026-11-13T16:15:00Z",
+    "account_name": "Vandelay Systems",
+    "participants": [
+      "Maya Lin",
+      "Hannah Park",
+      "hannah.park@vandelaysystems.com"
+    ],
+    "subject": "Vandelay Core Renewal Pricing",
+    "snippet": "Hi Maya, Hannah Park (Senior Account Executive, Vandelay Systems) confirming we reviewed the auto-renewal clause and want to lock in pricing before Friday."
+  },
+  {
+    "activity_id": "act-012",
+    "type": "badge_scan",
+    "timestamp": "2026-11-06T08:50:00Z",
+    "account_name": "Cobalt Freight",
+    "participants": [
+      "Samir Rao",
+      "S. K. Patel"
+    ],
+    "subject": "FreightTech Expo Badge Scan",
+    "snippet": "Trade show badge scan was smudged: 'S. K. Patel, Supply Chain Lead, Cobalt Freight'. Email missing on card; phone cut off after +1-312-555-01."
+  },
+  {
+    "activity_id": "act-013",
+    "type": "call_transcript",
+    "timestamp": "2026-11-04T15:30:00Z",
+    "account_name": "Northwind Logistics",
+    "participants": [
+      "Maya Lin",
+      "Liam O'Connor",
+      "liam.oconnor@northwindlogistics.io"
+    ],
+    "subject": "Executive Alignment Call",
+    "snippet": "Liam O'Connor (CRO, Northwind Logistics): Our fleet telemetry initiative is Tier 1 priority for Q1. Let's bring Elena in once she settles in."
+  },
+  {
+    "activity_id": "act-014",
+    "type": "meeting_note",
+    "timestamp": "2026-11-02T17:20:00Z",
+    "account_name": "Meridian Health",
+    "participants": [
+      "Maya Lin",
+      "Mateo Silva",
+      "msilva@meridianhealth.org"
+    ],
+    "subject": "Meridian Intake Portal Technical Discovery",
+    "snippet": "Mateo Silva (IT Director, Meridian Health) walked through their FHIR gateway requirements. Follow-up: schedule architecture deep dive next week."
+  },
+  {
+    "activity_id": "act-015",
+    "type": "email",
+    "timestamp": "2026-11-01T10:15:00Z",
+    "account_name": "Solis Energy",
+    "participants": [
+      "Jordan Vance",
+      "Nadia Al-Mansoor",
+      "nadia@solisenergy.com"
+    ],
+    "subject": "Solis Finance Automation Closed-Won Invoice",
+    "snippet": "Thanks Jordan - Nadia Al-Mansoor (VP of Finance) approved the order form with Net 30 invoicing instructions."
+  },
+  {
+    "activity_id": "act-016",
+    "type": "meeting_note",
+    "timestamp": "2026-11-02T14:30:00Z",
+    "account_name": "Stratos Cloud",
+    "participants": [
+      "Samir Rao",
+      "Clara Oswald",
+      "clara.oswald@stratoscloud.io"
+    ],
+    "subject": "Stratos DevSecOps Kubernetes Workshop",
+    "snippet": "Clara Oswald led the Terraform + Kubernetes integration review for Stratos Cloud."
+  },
+  {
+    "activity_id": "act-017",
+    "type": "email",
+    "timestamp": "2026-11-03T09:10:00Z",
+    "account_name": "Foundry Robotics",
+    "participants": [
+      "Jordan Vance",
+      "Tarek Mansour",
+      "tarek@foundryrobotics.ai"
+    ],
+    "subject": "Robotics Floor Wifi Coverage Notes",
+    "snippet": "FYI from Tarek Mansour (Robotics Ops Manager) - warehouse floor rollout begins December 1."
+  },
+  {
+    "activity_id": "act-018",
+    "type": "email",
+    "timestamp": "2026-11-06T12:00:00Z",
+    "account_name": "Kestrel Bio",
+    "participants": [
+      "Samir Rao",
+      "Grace Sato",
+      "info@kestrelbio.io"
+    ],
+    "subject": "Vendor Onboarding Form - Kestrel Bio",
+    "snippet": "Hello Samir, Grace Sato here using info@kestrelbio.io for vendor procurement intake."
+  },
+  {
+    "activity_id": "act-019",
+    "type": "call_transcript",
+    "timestamp": "2026-11-09T18:45:00Z",
+    "account_name": "Vandelay Systems",
+    "participants": [
+      "Maya Lin",
+      "Danielle Johnson",
+      "danielle.johnson@vandelaysystems.com"
+    ],
+    "subject": "Vandelay SSO & SCIM Rollout",
+    "snippet": "Danielle Johnson confirmed SAML metadata exchange is complete for Vandelay Systems."
+  },
+  {
+    "activity_id": "act-020",
+    "type": "badge_scan",
+    "timestamp": "2026-11-04T11:45:00Z",
+    "account_name": "Harborline Retail",
+    "participants": [
+      "Maya Lin",
+      "Joshua Walker",
+      "joshua.walker@harborlineretail.com"
+    ],
+    "subject": "RetailOps Live Booth Follow-up",
+    "snippet": "Hot lead from RetailOps Live: Joshua Walker (Merchandising Director, Harborline Retail)."
+  }
+]

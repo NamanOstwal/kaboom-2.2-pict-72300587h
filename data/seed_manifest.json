@@ -1,0 +1,123 @@
+{
+  "seed": 42,
+  "t1_cutoff": "2026-11-15T18:00:00Z",
+  "counts": {
+    "accounts": 10,
+    "opportunities": 15,
+    "salesforce_contacts_baseline": 15,
+    "hubspot_contacts_baseline": 14,
+    "total_baseline_contacts": 29,
+    "activities": 20,
+    "delta_records": 4
+  },
+  "mandatory_scenarios": [
+    {
+      "scenario_id": "job_hopper_evidence_backed",
+      "description": "Elena Rostova moved from Vandelay Systems (HS older) to Northwind Logistics (SF newer) with email act-001.",
+      "source_ids": {
+        "salesforce": "003SF000001",
+        "hubspot": "hs-1001"
+      },
+      "supporting_activity_ids": [
+        "act-001",
+        "act-002"
+      ],
+      "expected_action": "AUTO_MERGE",
+      "expected_company": "Northwind Logistics",
+      "expected_email": "erostova@northwindlogistics.io"
+    },
+    {
+      "scenario_id": "shared_inbox_trap",
+      "description": "sales@aperture-analytics.io shared across Marcus Vance, Priya Nair, and Devon Brooks.",
+      "source_ids": {
+        "salesforce": [
+          "003SF000002",
+          "003SF000003"
+        ],
+        "hubspot": [
+          "hs-1002"
+        ]
+      },
+      "supporting_activity_ids": [
+        "act-004",
+        "act-005"
+      ],
+      "expected_action": "FLAG_FOR_HUMAN"
+    },
+    {
+      "scenario_id": "three_way_title_mess",
+      "description": "Julian Mercer listed as 'VP Sales' (SF), 'Vice President of Sales' (HS), and 'Head of Sales' (act-003).",
+      "source_ids": {
+        "salesforce": "003SF000004",
+        "hubspot": "hs-1003"
+      },
+      "supporting_activity_ids": [
+        "act-003"
+      ],
+      "expected_action": "AUTO_MERGE",
+      "expected_canonical_title": "Vice President of Sales",
+      "expected_seniority": "VP"
+    },
+    {
+      "scenario_id": "same_name_collision_negative",
+      "description": "Two distinct David Chen contacts at Solis Energy and Meridian Health with different emails/phones/activities.",
+      "source_ids": {
+        "salesforce": "003SF000005",
+        "hubspot": "hs-1004"
+      },
+      "supporting_activity_ids": [],
+      "expected_action": "KEEP_SEPARATE"
+    },
+    {
+      "scenario_id": "ambiguous_partial_match_hitl",
+      "description": "S. K. Patel (no email, truncated phone +1-312-555-01, Cobalt Freight) vs Sanjay Patel (sanjay@cobaltfreight.com, Cobalt Freight Systems).",
+      "source_ids": {
+        "salesforce": "003SF000006",
+        "hubspot": "hs-1005"
+      },
+      "supporting_activity_ids": [
+        "act-012"
+      ],
+      "expected_action": "FLAG_FOR_HUMAN"
+    },
+    {
+      "scenario_id": "nickname_and_alias_merge",
+      "description": "Robert Alvarez (SF) vs Bob Alvarez (HS) sharing +1-617-555-0174 at Kestrel Bio + act-006 confirmation.",
+      "source_ids": {
+        "salesforce": "003SF000007",
+        "hubspot": "hs-1006"
+      },
+      "supporting_activity_ids": [
+        "act-006"
+      ],
+      "expected_action": "AUTO_MERGE"
+    },
+    {
+      "scenario_id": "typo_in_first_name_merge",
+      "description": "Katrina Lindqvist (SF) vs Katarina Lindqvist (HS) sharing exact email and phone at Foundry Robotics.",
+      "source_ids": {
+        "salesforce": "003SF000008",
+        "hubspot": "hs-1007"
+      },
+      "supporting_activity_ids": [
+        "act-007"
+      ],
+      "expected_action": "AUTO_MERGE"
+    },
+    {
+      "scenario_id": "incremental_delta_batch",
+      "description": "4 records modified/created after T1 (Mateo Silva SF update + HS match, Clara Oswald promotion, Victor Alvarez create).",
+      "source_ids": {
+        "salesforce": [
+          "003SF000012",
+          "003SF000016"
+        ],
+        "hubspot": [
+          "hs-1015",
+          "hs-1011"
+        ]
+      },
+      "expected_run2_ingested": 4
+    }
+  ]
+}

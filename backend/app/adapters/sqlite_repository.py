@@ -413,7 +413,7 @@ class SQLiteStateRepository(StateRepositoryPort, OutboxPort):
         resolution_status: str,
         reviewer_note: str | None,
         contacts_to_upsert: list[CanonicalContact],
-        audit_record: AuditProvenanceRecord,
+        audit_records: list[AuditProvenanceRecord],
         outbox_events: list[OutboxEvent],
     ) -> HitlReviewItem:
         allowed = {"APPROVED_MERGE", "KEPT_SEPARATE", "IGNORED"}
@@ -457,22 +457,26 @@ class SQLiteStateRepository(StateRepositoryPort, OutboxPort):
                         ],
                     )
 
-                conn.execute(
-                    """
-                    INSERT OR REPLACE INTO audit_provenance
-                        (audit_id, sync_run_id, contact_id, action, confidence, traces_json, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        audit_record.audit_id,
-                        audit_record.sync_run_id,
-                        audit_record.contact_id,
-                        audit_record.action,
-                        audit_record.confidence,
-                        json.dumps([t.model_dump(mode="json") for t in audit_record.traces]),
-                        _fmt_utc(audit_record.created_at),
-                    ),
-                )
+                if audit_records:
+                    conn.executemany(
+                        """
+                        INSERT OR REPLACE INTO audit_provenance
+                            (audit_id, sync_run_id, contact_id, action, confidence, traces_json, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        [
+                            (
+                                rec.audit_id,
+                                rec.sync_run_id,
+                                rec.contact_id,
+                                rec.action,
+                                rec.confidence,
+                                json.dumps([t.model_dump(mode="json") for t in rec.traces]),
+                                _fmt_utc(rec.created_at),
+                            )
+                            for rec in audit_records
+                        ],
+                    )
 
                 if outbox_events:
                     conn.executemany(

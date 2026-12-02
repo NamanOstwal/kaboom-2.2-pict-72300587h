@@ -58,7 +58,7 @@ class StateRepositoryPort(ABC):
         resolution_status: str,
         reviewer_note: str | None,
         contacts_to_upsert: list[CanonicalContact],
-        audit_record: AuditProvenanceRecord,
+        audit_records: list[AuditProvenanceRecord],
         outbox_events: list[OutboxEvent],
     ) -> HitlReviewItem:
         """Atomically update a HITL item, upsert contacts, write audit log, and enqueue outbox."""

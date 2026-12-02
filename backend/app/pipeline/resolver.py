@@ -277,15 +277,21 @@ class ConflictResolver:
                 evidence,
                 existing_contact_id=target_contact_id,
             )
-            if before_state is not None and not _compare_canonical_diff(before_state, merged):
-                return ConflictResolutionDecision(
-                    cluster_id=cluster.cluster_id,
-                    action="NO_OP",
-                    confidence_score=1.0,
-                    merged_contact=merged,
-                    field_traces=traces,
-                    summary_reasoning=f"Cluster for '{merged.full_name}' matches existing state identically.",
-                )
+            if before_state is not None:
+                before_diffs = _compare_canonical_diff(before_state, merged)
+                if not before_diffs:
+                    return ConflictResolutionDecision(
+                        cluster_id=cluster.cluster_id,
+                        action="NO_OP",
+                        confidence_score=1.0,
+                        merged_contact=merged,
+                        field_traces=traces,
+                        summary_reasoning=f"Cluster for '{merged.full_name}' matches existing state identically.",
+                    )
+                existing_fields = {t.field_name for t in traces}
+                traces = list(traces) + [
+                    d for d in before_diffs if d.field_name not in existing_fields
+                ]
             return ConflictResolutionDecision(
                 cluster_id=cluster.cluster_id,
                 action="AUTO_MERGE",

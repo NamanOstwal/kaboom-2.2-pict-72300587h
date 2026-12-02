@@ -1,35 +1,166 @@
-# Kaboom AI take-home: [problem ID and title]
+# Kaboom AI Take-Home: 2.2 Cross-CRM Contact Sync & Conflict Resolution Engine
 
-- **Name:**
-- **College and roll number:**
-- **Problem:** [for example, 2.1 Order form terms extraction and account linking]
+- **Name:** Naman Ostwal
+- **College and roll number:** *[Add your college and roll number before final submission]*
+- **Problem:** 2.2 Cross-CRM contact sync with conflict resolution
 
-## Demo video
+---
 
-[Link to your 2 to 3 minute screen recording with your voice]
+## Demo Video
 
-## Setup
+*[Add link to your 2–3 minute Loom screen recording with voice walkthrough before submitting]*
 
-[Steps to run this from a fresh clone]
+---
 
-## How to run the demo
+## Quickstart (3 Commands from a Fresh Clone)
 
-## How to run the evaluation set and your results
+Runs end-to-end locally with zero external infrastructure (SQLite in WAL mode + deterministic offline LLM fallback when no API key is configured in `.env`):
+
+```bash
+# 1. Create virtual environment and install backend dependencies
+python -m venv .venv && .\.venv\Scripts\activate && pip install -r requirements.txt   # Linux/macOS: source .venv/bin/activate
+
+# 2. Run the unit tests, 16-case evaluation scorecard, and incremental Run 1 -> Delta -> Run 2 demo
+pytest -v && python eval/run_eval.py && python scripts/demo_incremental.py
+
+# 3. Start the FastAPI backend + Next.js HITL & Diff Console
+uvicorn backend.app.main:app --reload --port 8000
+# In a second terminal:
+cd frontend && npm install && npm run dev
+```
+
+Open `http://localhost:3000` in your browser to use the **3-Tab Sync, HITL Review, and Provenance Console**.
+
+---
+
+## Setup Details
+
+### Environment Variables (`.env.example`)
+Copy `.env.example` to `.env` if you want to enable a live LLM provider (never commit `.env` or real keys):
+
+- `LLM_PROVIDER=auto` (`auto | gemini | openai | ollama | mock`) — automatically selects Gemini if `GEMINI_API_KEY` is set, OpenAI if `OPENAI_API_KEY` is set, local Ollama via `OPENAI_BASE_URL=http://localhost:11434/v1`, or deterministic offline fallback if no keys are configured.
+- `SQLITE_DB_PATH=data/sync_state.db` — SQLite WAL state file.
+- `CONFIDENCE_THRESHOLD=0.85` — Deterministic confidence gate below which decisions route to HITL.
+
+---
+
+## How to Run the Demo
+
+1. **Dry-Run Preview (no SQLite mutations, no cursor advancement):**
+   ```bash
+   python -m backend.app.pipeline.sync_engine --dry-run --mock-llm
+   ```
+2. **Two-Run Incremental Sync Demo (Run 1 Baseline -> 4 Delta Mutations -> Run 2 Incremental -> Run 3 No-Op):**
+   ```bash
+   python scripts/demo_incremental.py
+   ```
+3. **Interactive UI Console (`http://localhost:3000`):**
+   - **Tab 1 — Sync & Dry-Run Diffs:** Click **Run Dry-Run Preview** to inspect Git-style field diffs (`- rejected` / `+ chosen`, `rule_applied`, and `evidence_id` badges), then click **Execute Live Sync** to commit atomically.
+   - **Tab 2 — HITL Review Queue:** Inspect flagged ambiguous clusters (shared-inbox trap `sales@aperture-analytics.io` and partial match `S. K. Patel` vs `Sanjay Patel`), review supporting snippets, and click **Approve Merge**, **Keep Separate**, or **Ignore**.
+   - **Tab 3 — Unified Contacts & Provenance:** Search golden contacts and click any row to open the slide-over audit drawer with full field-by-field provenance.
+
+---
+
+## How to Run the Evaluation Set and Results
+
+Command:
+```bash
+python eval/run_eval.py
+```
+
+Observed results on the 16 curated test cases (`eval/eval_dataset.json`) in deterministic offline mode (`Provider: mock`):
+
+| Metric | Score |
+| :--- | :--- |
+| **Overall Decision Accuracy** | **100.0% (16/16)** |
+| **Merge Precision** | **100.0%** |
+| **Merge Recall** | **100.0%** |
+| **Merge F1 Score** | **100.0%** |
+| **Human-Handoff (`FLAG_FOR_HUMAN`) Recall** | **100.0%** |
+| **Shared-Inbox Trap Safety** | **100.0%** |
+| **Citation Grounding Rate** | **100.0%** |
+| **Avg / P95 Latency** | **0.22 ms / 1.72 ms** |
+
+Test suite (`pytest -v`): **10 passed** covering E.164/title/shared-inbox normalization, O(1) DSU blocking & evidence slicing, SQLite WAL batched `BEGIN IMMEDIATE` commits, cursor filtering, dry-run non-mutation, and SHA-256 idempotency replay protection.
+
+---
 
 ## Architecture
 
-[A few lines]
+Built using a **Hexagonal (Ports & Adapters) Architecture** separating domain models and rules (`backend/app/domain/`) from abstract ports (`backend/app/ports/`) and swappable infrastructure adapters (`backend/app/adapters/`):
+
+```text
+  [CRM JSON/CSV Exports] ──> CRMConnectorPort ──> Stage 1: Cursor + SHA-256 Idempotency
+                                                        │
+                                                        ▼
+  [activities.json] ──> ActivityIndex (O(1) Slicing)    Stage 2: Normalizer + O(1) Inverted Hash + DSU
+                                                        │
+                                                        ▼
+  [Instructor LLM / Fallback] <── ConflictAdjudicatorPort <── Stage 3: 0ms Fast-Path + Scatter-Gather (asyncio.gather)
+                                                        │
+                                                        ▼
+  [SQLite WAL + Outbox] <── StateRepositoryPort <── Stage 4: Single Batched BEGIN IMMEDIATE Transaction
+         │
+         └──> AsyncOutboxWorker (asyncio loop) ──> Simulated Downstream CRM Egress
+```
+
+### Production Migration Path (Ports -> Distributed Stack)
+Because storage, outbox queueing, CRM ingestion, and AI adjudication sit behind ABC ports:
+- **SQLite WAL (`SQLiteStateRepository`) -> PostgreSQL**: Swap `StateRepositoryPort` to an asyncpg/SQLAlchemy adapter with row-level `FOR UPDATE SKIP LOCKED` on the transactional outbox.
+- **In-Process `AsyncOutboxWorker` -> Apache Kafka + Cadence/Temporal**: Replace the asyncio outbox poller with Debezium CDC or a Kafka producer publishing `outbox_events`, consumed by Cadence/Temporal durable workflows for rate-limited Salesforce/HubSpot API retries.
+- **In-Memory `InvertedContactIndex` -> Redis**: Materialize `email`, `phone_e164`, and `company_domain` hash buckets in Redis sets for sub-millisecond horizontal blocking across millions of contacts.
+
+---
+
+## Conflict-Resolution Policy
+
+All rules and thresholds live in [`backend/app/domain/policies.py`](backend/app/domain/policies.py) and [`backend/app/pipeline/blocker.py`](backend/app/pipeline/blocker.py):
+
+| Scenario | Policy Rule | Threshold / Condition | Outcome | Evidence Cited |
+| :--- | :--- | :--- | :--- | :--- |
+| **Shared Inbox Trap** | `SHARED_INBOX_TRAP` (Rule 1) | `^(sales\|info\|support\|...)@` mapped to >=2 distinct names | `FLAG_FOR_HUMAN` (`conf <= 0.40`) | Conflicting record IDs / activity |
+| **Job Hopper (With Proof)** | `ACTIVITY_TRANSITION_OVERRIDE` (Rule 2) | Different companies + matching phone/email OR transition snippet | `AUTO_MERGE` (newer company/email, older in `secondary_emails`) | Exact `activity_id` (e.g. `act-001`) |
+| **Job Hopper (No Proof)** | `UNCORROBORATED_COMPANY_CHANGE` (Rule 2) | Different companies + missing/non-matching phone & zero activity proof | `FLAG_FOR_HUMAN` | Source record ID |
+| **Title Variants** | `CANONICAL_TITLE_NORMALIZATION` (Rule 3) | Equivalent canonical title (`VP Sales`, `Vice President of Sales`, `Head of Sales`) | `AUTO_MERGE` (full formal title retained) | Source record ID + transcript `activity_id` |
+| **Large Seniority Conflict** | `SENIORITY_CONFLICT_HITL` (Rule 3) | Seniority gap >= 2 tiers without corroborating activity | `FLAG_FOR_HUMAN` | Source record ID |
+| **Same-Name Collision** | `DISTINCT_PEOPLE_KEEP_SEPARATE` | Different corporate domains/emails + different non-null phones + 0 shared activities | `KEEP_SEPARATE` (2 golden contacts) | Both source record IDs |
+| **Ambiguous Partial Match** | `AMBIGUOUS_PARTIAL_MATCH` | Initial/partial name (`token_sort_ratio < 85`) + missing email / truncated phone | `FLAG_FOR_HUMAN` | Badge scan `activity_id` / record ID |
+| **Low Confidence Gate** | `CONFIDENCE_GATE` (Rule 4) | Any decision with `confidence_score < 0.85` | Overridden to `FLAG_FOR_HUMAN` | Existing traces |
+
+---
+
+## Synthetic Data
+
+Generated deterministically with `python scripts/generate_data.py --seed 42` using 100% fictional B2B companies (*Northwind Logistics, Vandelay Systems, Aperture Analytics, Solis Energy, Cobalt Freight, Kestrel Bio, Harborline Retail, Foundry Robotics, Stratos Cloud, Meridian Health*) and fictional people. See [`data/README.md`](data/README.md) for file details and exact JSON schemas to add custom reviewer test cases.
+
+---
 
 ## Assumptions
 
-## Key design decisions and trade-offs
+- Default phone region is `US` (`+1`) when a 10-digit phone omits a country prefix; international numbers with explicit country codes (e.g., `+91 98201 44510`) parse natively via `phonenumbers` to E.164 (`+919820144510`).
+- Truncated phone numbers under 10 digits (e.g., `+1-312-555-01`) are treated as `phone_e164 = None` rather than coerced into false E.164 blocking keys.
+- In a single-person `info@` or `sales@` record (`Grace Sato`), the contact is flagged `is_shared_inbox=True` and preserved safely; only when 2+ distinct person names share a role inbox does the guard trigger `FLAG_FOR_HUMAN`.
 
-## Synthetic data
+---
 
-[What is in data/ and how you generated it]
+## Key Design Decisions and Trade-Offs
 
-## AI usage notes
+- **O(1) Inverted Hash Indexing + DSU instead of O(N^2) fuzzy cross-joins:** RapidFuzz comparisons only execute inside small `company_domain` / `company_stem` buckets and exact-name activity-bridge checks, guaranteeing linear scaling while capturing transitive links (A matches B on email; B matches C on phone).
+- **Single Batched `BEGIN IMMEDIATE` Transaction + Outbox:** Accumulating all `CanonicalContact`, `AuditProvenanceRecord`, `HitlReviewItem`, `OutboxEvent`, `IdempotencyEntry`, and `CursorAdvance` writes in memory and committing once eliminates SQLite lock contention and guarantees contacts and egress events never drift out of sync.
+- **Fast-Path Bypass + Scatter-Gather LLM (`Instructor`):** Clean singletons, identical pairs, and obvious shared-inbox traps resolve in 0ms without LLM tokens; remaining conflicts execute concurrently via `asyncio.gather()` + `asyncio.Semaphore` with pre-sliced activity snippets (1–3 records instead of the entire log).
+- **Deterministic Offline Fallback:** Ensures every CLI, API, UI, and evaluation command works identically out of the box with zero API keys, while supporting Gemini (`google-genai`), OpenAI, and Ollama via `Instructor`.
 
-[Which tools you used and for what, plus one example of where the AI was wrong and how you caught it]
+---
 
-## Known limitations and what you would build next
+## AI Usage Notes
+
+- **Tools used & workflow:** Used IDE AI assistance to scaffold the Hexagonal Ports & Adapters skeleton, Pydantic v2 schemas, `Instructor`-typed LLM adjudicator, Next.js HITL/Diff console, and synthetic data / evaluation harnesses.
+- **Example of an AI error caught during verification:** During evaluation testing on `eval-02` (`Robert Alvarez` vs `Bob Alvarez`), the initial `_pick_preferred_name()` helper selected the first candidate whose name appeared anywhere in the sliced email snippet. Because `act-ev-002` contained `"Bob Alvarez (Robert Alvarez)"` and HubSpot had a newer timestamp, the system picked `"Bob Alvarez"` over the formal name `"Robert Alvarez"`. Our field-level assertion in `eval/run_eval.py` caught the mismatch (`full_name='Bob Alvarez' != 'Robert Alvarez'`), and we fixed `_pick_preferred_name()` to prioritize formal non-nickname spellings ahead of snippet recency. A second bug caught by `pytest` was `SQLiteStateRepository.init_schema()` calling `conn.executescript()` inside `BEGIN IMMEDIATE` followed by `COMMIT`—Python's `sqlite3.executescript()` commits implicitly, raising `OperationalError: cannot commit - no transaction is active`; we replaced it with explicit `conn.execute()` DDL calls inside the transaction.
+
+---
+
+## Known Limitations and What I Would Build Next
+
+- **In-memory blocking index:** Currently loads persisted `unified_contacts` from SQLite at sync start; beyond ~100k contacts, I would back `InvertedContactIndex` with Redis hash sets or SQLite generated columns/indexes.
+- **Unstructured ingestion & semantic blocking:** Add embedding-based vector retrieval for multi-hop activity threads and Slack/calendar events alongside keyword/participant indexing.
+- **Two-way CRM writeback & conflict replay:** Replace the simulated `AsyncOutboxWorker` with real Salesforce Bulk/REST and HubSpot Batch CRM connectors with exponential backoff and dead-letter queueing.

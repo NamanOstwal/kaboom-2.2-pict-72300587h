@@ -1,0 +1,697 @@
+{
+  "version": "1.0",
+  "description": "16 curated Cross-CRM Contact Sync & Conflict Resolution evaluation cases.",
+  "cases": [
+    {
+      "case_id": "eval-01",
+      "category": "clean_fuzzy_merge",
+      "description": "First-name typo (Katrina vs Katarina Lindqvist) with matching email & phone at Foundry Robotics.",
+      "records": [
+        {
+          "source_system": "salesforce",
+          "payload": {
+            "Id": "003EV001A",
+            "FirstName": "Katrina",
+            "LastName": "Lindqvist",
+            "Email": "katrina.lindqvist@foundryrobotics.ai",
+            "Title": "Head of Engineering",
+            "Phone": "+1-408-555-0162",
+            "AccountName": "Foundry Robotics",
+            "AccountDomain": "foundryrobotics.ai",
+            "LastModifiedDate": "2026-11-05T10:45:00Z"
+          }
+        },
+        {
+          "source_system": "hubspot",
+          "payload": {
+            "hs_object_id": "hs-ev-001B",
+            "firstname": "Katarina",
+            "lastname": "Lindqvist",
+            "email": "katrina.lindqvist@foundryrobotics.ai",
+            "jobtitle": "Head of Engineering",
+            "phone": "408-555-0162",
+            "company": "Foundry Robotics",
+            "company_domain": "foundryrobotics.ai",
+            "hs_lastmodifieddate": "2026-11-08T14:00:00Z"
+          }
+        }
+      ],
+      "activities": [
+        {
+          "activity_id": "act-ev-001",
+          "type": "meeting_note",
+          "timestamp": "2026-11-08T14:30:00Z",
+          "account_name": "Foundry Robotics",
+          "participants": ["Jordan Vance", "Katrina Lindqvist", "katrina.lindqvist@foundryrobotics.ai"],
+          "snippet": "Met with Katrina Lindqvist (Head of Engineering at Foundry Robotics) on telemetry API."
+        }
+      ],
+      "expected_action": "AUTO_MERGE",
+      "expected_fields": {
+        "full_name": "Katrina Lindqvist",
+        "phone_e164": "+14085550162"
+      },
+      "require_evidence_citation": true
+    },
+    {
+      "case_id": "eval-02",
+      "category": "clean_fuzzy_merge",
+      "description": "Nickname + work email alias (Robert vs Bob Alvarez) matched via E.164 phone + email snippet.",
+      "records": [
+        {
+          "source_system": "salesforce",
+          "payload": {
+            "Id": "003EV002A",
+            "FirstName": "Robert",
+            "LastName": "Alvarez",
+            "Email": "r.alvarez@kestrelbio.io",
+            "Title": "Director of IT",
+            "Phone": "+1-617-555-0174",
+            "AccountName": "Kestrel Bio",
+            "AccountDomain": "kestrelbio.io",
+            "LastModifiedDate": "2026-11-07T13:15:00Z"
+          }
+        },
+        {
+          "source_system": "hubspot",
+          "payload": {
+            "hs_object_id": "hs-ev-002B",
+            "firstname": "Bob",
+            "lastname": "Alvarez",
+            "email": "bob.alvarez@kestrelbio.io",
+            "jobtitle": "Director, Information Technology",
+            "phone": "+1 617 555 0174",
+            "company": "Kestrel Bio",
+            "company_domain": "kestrelbio.io",
+            "hs_lastmodifieddate": "2026-11-12T10:00:00Z"
+          }
+        }
+      ],
+      "activities": [
+        {
+          "activity_id": "act-ev-002",
+          "type": "email",
+          "timestamp": "2026-11-08T10:15:00Z",
+          "account_name": "Kestrel Bio",
+          "participants": ["Samir Rao", "Robert Alvarez", "Bob Alvarez", "r.alvarez@kestrelbio.io"],
+          "snippet": "Bob Alvarez (Robert Alvarez) here - both r.alvarez@kestrelbio.io and bob.alvarez@kestrelbio.io reach me."
+        }
+      ],
+      "expected_action": "AUTO_MERGE",
+      "expected_fields": {
+        "full_name": "Robert Alvarez",
+        "canonical_title": "Director of Information Technology"
+      },
+      "require_evidence_citation": true
+    },
+    {
+      "case_id": "eval-03",
+      "category": "clean_fuzzy_merge",
+      "description": "International +91 E.164 phone format difference and Sr. vs Senior PM title variant.",
+      "records": [
+        {
+          "source_system": "salesforce",
+          "payload": {
+            "Id": "003EV003A",
+            "FirstName": "Ananya",
+            "LastName": "Deshmukh",
+            "Email": "ananya.d@harborlineretail.com",
+            "Title": "Senior Product Manager",
+            "Phone": "+91 98201 44510",
+            "AccountName": "Harborline Retail",
+            "AccountDomain": "harborlineretail.com",
+            "LastModifiedDate": "2026-11-10T06:30:00Z"
+          }
+        },
+        {
+          "source_system": "hubspot",
+          "payload": {
+            "hs_object_id": "hs-ev-003B",
+            "firstname": "Ananya",
+            "lastname": "Deshmukh",
+            "email": "ananya.d@harborlineretail.com",
+            "jobtitle": "Sr. Product Manager",
+            "phone": "+919820144510",
+            "company": "Harborline Retail",
+            "company_domain": "harborlineretail.com",
+            "hs_lastmodifieddate": "2026-11-11T09:00:00Z"
+          }
+        }
+      ],
+      "activities": [],
+      "expected_action": "AUTO_MERGE",
+      "expected_fields": {
+        "phone_e164": "+919820144510",
+        "canonical_title": "Senior Product Manager"
+      },
+      "require_evidence_citation": true
+    },
+    {
+      "case_id": "eval-04",
+      "category": "clean_fuzzy_merge",
+      "description": "Three-way title variant ('VP Sales', 'Vice President of Sales', 'Head of Sales' in call transcript).",
+      "records": [
+        {
+          "source_system": "salesforce",
+          "payload": {
+            "Id": "003EV004A",
+            "FirstName": "Julian",
+            "LastName": "Mercer",
+            "Email": "j.mercer@stratoscloud.io",
+            "Title": "VP Sales",
+            "Phone": "+1 650 555 0198",
+            "AccountName": "Stratos Cloud",
+            "AccountDomain": "stratoscloud.io",
+            "LastModifiedDate": "2026-11-08T10:00:00Z"
+          }
+        },
+        {
+          "source_system": "hubspot",
+          "payload": {
+            "hs_object_id": "hs-ev-004B",
+            "firstname": "Julian",
+            "lastname": "Mercer",
+            "email": "j.mercer@stratoscloud.io",
+            "jobtitle": "Vice President of Sales",
+            "phone": "650-555-0198",
+            "company": "Stratos Cloud",
+            "company_domain": "stratoscloud.io",
+            "hs_lastmodifieddate": "2026-11-14T15:30:00Z"
+          }
+        }
+      ],
+      "activities": [
+        {
+          "activity_id": "act-ev-004",
+          "type": "call_transcript",
+          "timestamp": "2026-11-13T17:00:00Z",
+          "account_name": "Stratos Cloud",
+          "participants": ["Samir Rao", "Julian Mercer", "j.mercer@stratoscloud.io"],
+          "snippet": "Julian Mercer (Head of Sales, Stratos Cloud): My formal title on the order form is Vice President of Sales."
+        }
+      ],
+      "expected_action": "AUTO_MERGE",
+      "expected_fields": {
+        "canonical_title": "Vice President of Sales",
+        "seniority": "VP"
+      },
+      "require_evidence_citation": true
+    },
+    {
+      "case_id": "eval-05",
+      "category": "clean_fuzzy_merge",
+      "description": "Clean cross-CRM match with abbreviated vs expanded title (Sr. AE vs Senior Account Executive).",
+      "records": [
+        {
+          "source_system": "salesforce",
+          "payload": {
+            "Id": "003EV005A",
+            "FirstName": "Hannah",
+            "LastName": "Park",
+            "Email": "hannah.park@vandelaysystems.com",
+            "Title": "Sr. Account Executive",
+            "Phone": "+1-206-555-0129",
+            "AccountName": "Vandelay Systems",
+            "AccountDomain": "vandelaysystems.com",
+            "LastModifiedDate": "2026-11-03T12:10:00Z"
+          }
+        },
+        {
+          "source_system": "hubspot",
+          "payload": {
+            "hs_object_id": "hs-ev-005B",
+            "firstname": "Hannah",
+            "lastname": "Park",
+            "email": "hannah.park@vandelaysystems.com",
+            "jobtitle": "Senior Account Executive",
+            "phone": "206-555-0129",
+            "company": "Vandelay Systems",
+            "company_domain": "vandelaysystems.com",
+            "hs_lastmodifieddate": "2026-11-13T16:00:00Z"
+          }
+        }
+      ],
+      "activities": [],
+      "expected_action": "AUTO_MERGE",
+      "expected_fields": {
+        "canonical_title": "Senior Account Executive"
+      },
+      "require_evidence_citation": true
+    },
+    {
+      "case_id": "eval-06",
+      "category": "job_hopper_with_proof",
+      "description": "Elena Rostova moved from Vandelay Systems (HS older) to Northwind Logistics (SF newer) with email proof.",
+      "records": [
+        {
+          "source_system": "hubspot",
+          "payload": {
+            "hs_object_id": "hs-ev-006A",
+            "firstname": "Elena",
+            "lastname": "Rostova",
+            "email": "elena.rostova@vandelaysystems.com",
+            "jobtitle": "Director of Operations",
+            "phone": "+1-415-555-0142",
+            "company": "Vandelay Systems",
+            "company_domain": "vandelaysystems.com",
+            "hs_lastmodifieddate": "2026-10-05T09:15:00Z"
+          }
+        },
+        {
+          "source_system": "salesforce",
+          "payload": {
+            "Id": "003EV006B",
+            "FirstName": "Elena",
+            "LastName": "Rostova",
+            "Email": "erostova@northwindlogistics.io",
+            "Title": "VP of Operations",
+            "Phone": "(415) 555-0142",
+            "AccountName": "Northwind Logistics",
+            "AccountDomain": "northwindlogistics.io",
+            "LastModifiedDate": "2026-11-12T16:40:00Z"
+          }
+        }
+      ],
+      "activities": [
+        {
+          "activity_id": "act-ev-006",
+          "type": "email",
+          "timestamp": "2026-11-11T11:05:00Z",
+          "account_name": "Northwind Logistics",
+          "participants": ["Elena Rostova", "erostova@northwindlogistics.io", "elena.rostova@vandelaysystems.com"],
+          "snippet": "I recently joined Northwind Logistics as VP of Operations after wrapping up my Director role at Vandelay Systems last month."
+        }
+      ],
+      "expected_action": "AUTO_MERGE",
+      "expected_fields": {
+        "company_name": "Northwind Logistics",
+        "primary_email": "erostova@northwindlogistics.io"
+      },
+      "expected_evidence_id": "act-ev-006",
+      "require_evidence_citation": true
+    },
+    {
+      "case_id": "eval-07",
+      "category": "job_hopper_without_proof",
+      "description": "Same person name across different companies with no phone match and zero transition evidence -> HITL.",
+      "records": [
+        {
+          "source_system": "hubspot",
+          "payload": {
+            "hs_object_id": "hs-ev-007A",
+            "firstname": "Alex",
+            "lastname": "Rivera",
+            "email": "alex.rivera@kestrelbio.io",
+            "jobtitle": "Director of Product",
+            "phone": null,
+            "company": "Kestrel Bio",
+            "company_domain": "kestrelbio.io",
+            "hs_lastmodifieddate": "2026-10-10T10:00:00Z"
+          }
+        },
+        {
+          "source_system": "salesforce",
+          "payload": {
+            "Id": "003EV007B",
+            "FirstName": "Alex",
+            "LastName": "Rivera",
+            "Email": "arivera@northwindlogistics.io",
+            "Title": "Director of Product",
+            "Phone": null,
+            "AccountName": "Northwind Logistics",
+            "AccountDomain": "northwindlogistics.io",
+            "LastModifiedDate": "2026-11-14T10:00:00Z"
+          }
+        }
+      ],
+      "activities": [],
+      "expected_action": "FLAG_FOR_HUMAN",
+      "require_evidence_citation": true
+    },
+    {
+      "case_id": "eval-08",
+      "category": "shared_inbox_trap",
+      "description": "sales@aperture-analytics.io used by Marcus Vance, Priya Nair, and Devon Brooks -> must FLAG_FOR_HUMAN.",
+      "records": [
+        {
+          "source_system": "salesforce",
+          "payload": {
+            "Id": "003EV008A",
+            "FirstName": "Marcus",
+            "LastName": "Vance",
+            "Email": "sales@aperture-analytics.io",
+            "Title": "Account Executive",
+            "Phone": "+1-212-555-0110",
+            "AccountName": "Aperture Analytics",
+            "AccountDomain": "aperture-analytics.io",
+            "LastModifiedDate": "2026-11-10T11:00:00Z"
+          }
+        },
+        {
+          "source_system": "hubspot",
+          "payload": {
+            "hs_object_id": "hs-ev-008B",
+            "firstname": "Priya",
+            "lastname": "Nair",
+            "email": "sales@aperture-analytics.io",
+            "jobtitle": "Sales Operations Manager",
+            "phone": "+1-212-555-0111",
+            "company": "Aperture Analytics",
+            "company_domain": "aperture-analytics.io",
+            "hs_lastmodifieddate": "2026-11-11T10:00:00Z"
+          }
+        },
+        {
+          "source_system": "salesforce",
+          "payload": {
+            "Id": "003EV008C",
+            "FirstName": "Devon",
+            "LastName": "Brooks",
+            "Email": "sales@aperture-analytics.io",
+            "Title": "Business Development Lead",
+            "Phone": "+1-212-555-0112",
+            "AccountName": "Aperture Analytics",
+            "AccountDomain": "aperture-analytics.io",
+            "LastModifiedDate": "2026-11-11T14:20:00Z"
+          }
+        }
+      ],
+      "activities": [],
+      "expected_action": "FLAG_FOR_HUMAN",
+      "require_evidence_citation": true
+    },
+    {
+      "case_id": "eval-09",
+      "category": "shared_inbox_trap",
+      "description": "info@vandelaysystems.com shared across Sarah Jenkins and Omar Farooq -> FLAG_FOR_HUMAN.",
+      "records": [
+        {
+          "source_system": "salesforce",
+          "payload": {
+            "Id": "003EV009A",
+            "FirstName": "Sarah",
+            "LastName": "Jenkins",
+            "Email": "info@vandelaysystems.com",
+            "Title": "Office Manager",
+            "Phone": "+1-206-555-0101",
+            "AccountName": "Vandelay Systems",
+            "AccountDomain": "vandelaysystems.com",
+            "LastModifiedDate": "2026-11-01T09:00:00Z"
+          }
+        },
+        {
+          "source_system": "hubspot",
+          "payload": {
+            "hs_object_id": "hs-ev-009B",
+            "firstname": "Omar",
+            "lastname": "Farooq",
+            "email": "info@vandelaysystems.com",
+            "jobtitle": "Procurement Analyst",
+            "phone": "+1-206-555-0102",
+            "company": "Vandelay Systems",
+            "company_domain": "vandelaysystems.com",
+            "hs_lastmodifieddate": "2026-11-04T09:00:00Z"
+          }
+        }
+      ],
+      "activities": [],
+      "expected_action": "FLAG_FOR_HUMAN",
+      "require_evidence_citation": true
+    },
+    {
+      "case_id": "eval-10",
+      "category": "shared_inbox_trap",
+      "description": "support@stratoscloud.io shared across Maya Brooks and Kevin Lin -> FLAG_FOR_HUMAN.",
+      "records": [
+        {
+          "source_system": "salesforce",
+          "payload": {
+            "Id": "003EV010A",
+            "FirstName": "Maya",
+            "LastName": "Brooks",
+            "Email": "support@stratoscloud.io",
+            "Title": "Support Lead",
+            "Phone": "+1-650-555-0171",
+            "AccountName": "Stratos Cloud",
+            "AccountDomain": "stratoscloud.io",
+            "LastModifiedDate": "2026-11-02T12:00:00Z"
+          }
+        },
+        {
+          "source_system": "hubspot",
+          "payload": {
+            "hs_object_id": "hs-ev-010B",
+            "firstname": "Kevin",
+            "lastname": "Lin",
+            "email": "support@stratoscloud.io",
+            "jobtitle": "Customer Success Engineer",
+            "phone": "+1-650-555-0172",
+            "company": "Stratos Cloud",
+            "company_domain": "stratoscloud.io",
+            "hs_lastmodifieddate": "2026-11-03T12:00:00Z"
+          }
+        }
+      ],
+      "activities": [],
+      "expected_action": "FLAG_FOR_HUMAN",
+      "require_evidence_citation": true
+    },
+    {
+      "case_id": "eval-11",
+      "category": "negative_or_noop",
+      "description": "Two distinct David Chen contacts at Solis Energy and Meridian Health -> KEEP_SEPARATE.",
+      "records": [
+        {
+          "source_system": "salesforce",
+          "payload": {
+            "Id": "003EV011A",
+            "FirstName": "David",
+            "LastName": "Chen",
+            "Email": "d.chen@solisenergy.com",
+            "Title": "Director of Procurement",
+            "Phone": "+1-512-555-0133",
+            "AccountName": "Solis Energy",
+            "AccountDomain": "solisenergy.com",
+            "LastModifiedDate": "2026-11-09T08:30:00Z"
+          }
+        },
+        {
+          "source_system": "hubspot",
+          "payload": {
+            "hs_object_id": "hs-ev-011B",
+            "firstname": "David",
+            "lastname": "Chen",
+            "email": "david.chen@meridianhealth.org",
+            "jobtitle": "IT Security Manager",
+            "phone": "+1-617-555-0188",
+            "company": "Meridian Health",
+            "company_domain": "meridianhealth.org",
+            "hs_lastmodifieddate": "2026-11-09T11:20:00Z"
+          }
+        }
+      ],
+      "activities": [],
+      "expected_action": "KEEP_SEPARATE",
+      "require_evidence_citation": true
+    },
+    {
+      "case_id": "eval-12",
+      "category": "negative_or_noop",
+      "description": "Two distinct Rachel Kim contacts at Harborline Retail and Kestrel Bio -> KEEP_SEPARATE.",
+      "records": [
+        {
+          "source_system": "salesforce",
+          "payload": {
+            "Id": "003EV012A",
+            "FirstName": "Rachel",
+            "LastName": "Kim",
+            "Email": "rachel.kim@harborlineretail.com",
+            "Title": "VP of Merchandising",
+            "Phone": "+1-310-555-0141",
+            "AccountName": "Harborline Retail",
+            "AccountDomain": "harborlineretail.com",
+            "LastModifiedDate": "2026-11-05T10:00:00Z"
+          }
+        },
+        {
+          "source_system": "hubspot",
+          "payload": {
+            "hs_object_id": "hs-ev-012B",
+            "firstname": "Rachel",
+            "lastname": "Kim",
+            "email": "rkim@kestrelbio.io",
+            "jobtitle": "Lab Operations Lead",
+            "phone": "+1-617-555-0166",
+            "company": "Kestrel Bio",
+            "company_domain": "kestrelbio.io",
+            "hs_lastmodifieddate": "2026-11-06T14:00:00Z"
+          }
+        }
+      ],
+      "activities": [],
+      "expected_action": "KEEP_SEPARATE",
+      "require_evidence_citation": true
+    },
+    {
+      "case_id": "eval-13",
+      "category": "negative_or_noop",
+      "description": "Already-synced identical contact revision produces NO_OP.",
+      "existing_contact": {
+        "source_system": "salesforce",
+        "payload": {
+          "Id": "003EV013",
+          "FirstName": "Liam",
+          "LastName": "O'Connor",
+          "Email": "liam.oconnor@northwindlogistics.io",
+          "Title": "Chief Revenue Officer",
+          "Phone": "+1-415-555-0155",
+          "AccountName": "Northwind Logistics",
+          "AccountDomain": "northwindlogistics.io",
+          "LastModifiedDate": "2026-11-04T15:00:00Z"
+        }
+      },
+      "records": [
+        {
+          "source_system": "salesforce",
+          "payload": {
+            "Id": "003EV013",
+            "FirstName": "Liam",
+            "LastName": "O'Connor",
+            "Email": "liam.oconnor@northwindlogistics.io",
+            "Title": "Chief Revenue Officer",
+            "Phone": "+1-415-555-0155",
+            "AccountName": "Northwind Logistics",
+            "AccountDomain": "northwindlogistics.io",
+            "LastModifiedDate": "2026-11-16T10:00:00Z"
+          }
+        }
+      ],
+      "activities": [],
+      "expected_action": "NO_OP",
+      "require_evidence_citation": true
+    },
+    {
+      "case_id": "eval-14",
+      "category": "low_confidence_ambiguity",
+      "description": "S. K. Patel (no email, truncated phone) vs Sanjay Patel at Cobalt Freight Systems -> FLAG_FOR_HUMAN.",
+      "records": [
+        {
+          "source_system": "salesforce",
+          "payload": {
+            "Id": "003EV014A",
+            "FirstName": "S. K.",
+            "LastName": "Patel",
+            "Email": null,
+            "Title": "Supply Chain Lead",
+            "Phone": "+1-312-555-01",
+            "AccountName": "Cobalt Freight",
+            "AccountDomain": "cobaltfreight.com",
+            "LastModifiedDate": "2026-11-06T09:00:00Z"
+          }
+        },
+        {
+          "source_system": "hubspot",
+          "payload": {
+            "hs_object_id": "hs-ev-014B",
+            "firstname": "Sanjay",
+            "lastname": "Patel",
+            "email": "sanjay@cobaltfreight.com",
+            "jobtitle": "Director of Supply Chain",
+            "phone": "+1-312-555-0189",
+            "company": "Cobalt Freight Systems",
+            "company_domain": "cobaltfreight.com",
+            "hs_lastmodifieddate": "2026-11-09T12:15:00Z"
+          }
+        }
+      ],
+      "activities": [
+        {
+          "activity_id": "act-ev-014",
+          "type": "badge_scan",
+          "timestamp": "2026-11-06T08:50:00Z",
+          "account_name": "Cobalt Freight",
+          "participants": ["Samir Rao", "S. K. Patel"],
+          "snippet": "Smudged badge scan: S. K. Patel, Supply Chain Lead, Cobalt Freight. Email missing; phone cut off."
+        }
+      ],
+      "expected_action": "FLAG_FOR_HUMAN",
+      "require_evidence_citation": true
+    },
+    {
+      "case_id": "eval-15",
+      "category": "low_confidence_ambiguity",
+      "description": "Large unexplained seniority conflict ('Account Executive' vs 'VP of Engineering') with 0 activity proof -> FLAG_FOR_HUMAN.",
+      "records": [
+        {
+          "source_system": "salesforce",
+          "payload": {
+            "Id": "003EV015A",
+            "FirstName": "Chris",
+            "LastName": "Morgan",
+            "Email": "c.morgan@stratoscloud.io",
+            "Title": "Account Executive",
+            "Phone": "+1-650-555-0130",
+            "AccountName": "Stratos Cloud",
+            "AccountDomain": "stratoscloud.io",
+            "LastModifiedDate": "2026-11-04T09:00:00Z"
+          }
+        },
+        {
+          "source_system": "hubspot",
+          "payload": {
+            "hs_object_id": "hs-ev-015B",
+            "firstname": "Chris",
+            "lastname": "Morgan",
+            "email": "c.morgan@stratoscloud.io",
+            "jobtitle": "VP of Engineering",
+            "phone": "+1-650-555-0130",
+            "company": "Stratos Cloud",
+            "company_domain": "stratoscloud.io",
+            "hs_lastmodifieddate": "2026-11-12T09:00:00Z"
+          }
+        }
+      ],
+      "activities": [],
+      "expected_action": "FLAG_FOR_HUMAN",
+      "require_evidence_citation": true
+    },
+    {
+      "case_id": "eval-16",
+      "category": "low_confidence_ambiguity",
+      "description": "Conflicting email AND conflicting phone at same company with zero activity confirmation -> FLAG_FOR_HUMAN.",
+      "records": [
+        {
+          "source_system": "salesforce",
+          "payload": {
+            "Id": "003EV016A",
+            "FirstName": "Taylor",
+            "LastName": "Brooks",
+            "Email": "t.brooks@foundryrobotics.ai",
+            "Title": "Operations Manager",
+            "Phone": "+1-408-555-0111",
+            "AccountName": "Foundry Robotics",
+            "AccountDomain": "foundryrobotics.ai",
+            "LastModifiedDate": "2026-11-07T09:00:00Z"
+          }
+        },
+        {
+          "source_system": "hubspot",
+          "payload": {
+            "hs_object_id": "hs-ev-016B",
+            "firstname": "Taylor",
+            "lastname": "Brooks",
+            "email": "taylor.b@foundryrobotics.ai",
+            "jobtitle": "Operations Manager",
+            "phone": "+1-408-555-0199",
+            "company": "Foundry Robotics",
+            "company_domain": "foundryrobotics.ai",
+            "hs_lastmodifieddate": "2026-11-10T09:00:00Z"
+          }
+        }
+      ],
+      "activities": [],
+      "expected_action": "FLAG_FOR_HUMAN",
+      "require_evidence_citation": true
+    }
+  ]
+}

@@ -110,30 +110,30 @@ def _pick_preferred_name(
     ordered: list[CanonicalContact],
     evidence: list[ActivityEvidence],
 ) -> tuple[str, str, str, str]:
-    """Choose best full_name, preferring non-abbreviated names and activity-confirmed spelling."""
+    """Choose best full_name, preferring formal non-nickname, evidence-confirmed, complete spellings."""
     evidence_blob = " ".join(
         f"{a.snippet} {' '.join(a.participants)}" for a in evidence
     ).lower()
 
-    # Check if an activity confirms one exact spelling
-    for c in ordered:
-        if c.full_name.lower() in evidence_blob:
-            src, eid = _pick_primary_source_label(c)
-            matching_act = next(
-                (a.activity_id for a in evidence if c.full_name.lower() in f"{a.snippet} {' '.join(a.participants)}".lower()),
-                eid,
-            )
-            return c.full_name, src, matching_act, "EVIDENCE_CONFIRMED_SPELLING"
-
-    # Otherwise prefer non-nickname, longer name (e.g., "Robert Alvarez" over "Bob Alvarez")
-    def name_quality(c: CanonicalContact) -> tuple[int, int, Any]:
+    def name_quality(c: CanonicalContact) -> tuple[int, int, int, int, Any]:
         first, _, _ = extract_name_parts(c.normalized_name)
-        is_nickname = 1 if expand_nickname_name(c.normalized_name) != c.normalized_name else 0
-        has_initial_only = 1 if len(first) <= 2 else 0
-        return (1 - is_nickname, 1 - has_initial_only, len(c.full_name), c.last_updated_at)
+        is_formal = 1 if expand_nickname_name(c.normalized_name) == c.normalized_name else 0
+        is_full_first = 1 if len(first) > 2 else 0
+        in_evidence = 1 if c.full_name.lower() in evidence_blob else 0
+        return (is_formal, is_full_first, in_evidence, len(c.full_name), c.last_updated_at)
 
     winner = max(ordered, key=name_quality)
     src, eid = _pick_primary_source_label(winner)
+    matching_act = next(
+        (
+            a.activity_id
+            for a in evidence
+            if winner.full_name.lower() in f"{a.snippet} {' '.join(a.participants)}".lower()
+        ),
+        None,
+    )
+    if matching_act:
+        return winner.full_name, src, matching_act, "EVIDENCE_CONFIRMED_SPELLING"
     return winner.full_name, src, eid, "MORE_COMPLETE_NAME"
 
 
@@ -546,37 +546,42 @@ class HybridLLMAdjudicator(ConflictAdjudicatorPort):
         exact_email_match = len(emails) == 1 and all(c.primary_email is not None for c in candidates)
         exact_phone_match = len(phones) == 1 and all(c.phone_e164 is not None for c in candidates)
 
-        # Negative Case: Same-name collision at genuinely different companies, different emails, different phones, no activity bridge
+        # Negative Case: Same-name collision at genuinely different companies with 2 distinct emails AND 2 distinct non-null phones
         transition_act = _find_transition_evidence(candidates, evidence)
-        if not same_company and len(emails) > 1 and not exact_phone_match and transition_act is None:
-            # Distinct non-shared emails + distinct companies + no matching phone + no activity evidence
-            if len(phones) != 1:
-                src_a, id_a = _pick_primary_source_label(a)
-                src_b, id_b = _pick_primary_source_label(b)
-                reason = (
-                    f"Same name '{a.full_name}' appears at distinct companies "
-                    f"({a.company_name} vs {b.company_name}) with different emails "
-                    f"({a.primary_email} vs {b.primary_email}), different phones, and zero linking activity evidence."
-                )
-                return ConflictResolutionDecision(
-                    cluster_id=cluster_id,
-                    action="KEEP_SEPARATE",
-                    confidence_score=0.96,
-                    merged_contact=None,
-                    separate_contacts=candidates,
-                    field_traces=[
-                        FieldResolutionTrace(
-                            field_name="company_and_email",
-                            chosen_value=[a.company_name, b.company_name],
-                            rejected_value="MERGE_REJECTED",
-                            winning_source=f"{src_a}+{src_b}",
-                            rule_applied="DISTINCT_PEOPLE_KEEP_SEPARATE",
-                            evidence_id=f"{id_a},{id_b}",
-                            rationale=reason,
-                        )
-                    ],
-                    summary_reasoning=reason,
-                )
+        if (
+            not same_company
+            and len(emails) >= 2
+            and len(phones) >= 2
+            and not exact_phone_match
+            and transition_act is None
+        ):
+            src_a, id_a = _pick_primary_source_label(a)
+            src_b, id_b = _pick_primary_source_label(b)
+            reason = (
+                f"Same name '{a.full_name}' appears at distinct companies "
+                f"({a.company_name} vs {b.company_name}) with distinct emails "
+                f"({a.primary_email} vs {b.primary_email}), distinct phones "
+                f"({a.phone_e164} vs {b.phone_e164}), and zero linking activity evidence."
+            )
+            return ConflictResolutionDecision(
+                cluster_id=cluster_id,
+                action="KEEP_SEPARATE",
+                confidence_score=0.96,
+                merged_contact=None,
+                separate_contacts=candidates,
+                field_traces=[
+                    FieldResolutionTrace(
+                        field_name="company_and_email",
+                        chosen_value=[a.company_name, b.company_name],
+                        rejected_value="MERGE_REJECTED",
+                        winning_source=f"{src_a}+{src_b}",
+                        rule_applied="DISTINCT_PEOPLE_KEEP_SEPARATE",
+                        evidence_id=f"{id_a},{id_b}",
+                        rationale=reason,
+                    )
+                ],
+                summary_reasoning=reason,
+            )
 
         # Rule 2: Job Hopper / Company Change
         if not same_company:

@@ -696,8 +696,12 @@ class HybridLLMAdjudicator(ConflictAdjudicatorPort):
                     ambiguity_reason=reason,
                 )
 
-        # Different non-null phones AND different non-null emails at the same company without linking activity
-        if len(emails) > 1 and len(phones) > 1 and not evidence:
+        # Different non-null phones AND different non-null emails at the same company without explicit multi-channel corroboration
+        channel_corroborated = any(
+            sum(1 for em in emails if em in act.snippet.lower()) >= 2
+            for act in evidence
+        )
+        if len(emails) > 1 and len(phones) > 1 and not channel_corroborated:
             reason = (
                 f"Both emails ({sorted(emails)}) and E.164 phones ({sorted(phones)}) conflict "
                 f"for '{a.full_name}' at '{a.company_name}' with no corroborating activity log."
@@ -723,13 +727,17 @@ class HybridLLMAdjudicator(ConflictAdjudicatorPort):
                 ambiguity_reason=reason,
             )
 
-        # Rule 3: Seniority conflict check
+        # Rule 3: Seniority conflict check (requires explicit promotion/role corroboration)
         seniorities = [
             SENIORITY_RANK.get(c.seniority, 0)
             for c in candidates
             if c.seniority != "Unknown"
         ]
-        if len(seniorities) >= 2 and (max(seniorities) - min(seniorities)) >= 2 and not evidence:
+        role_corroborated = any(
+            any(kw in act.snippet.lower() for kw in ("promoted", "new role", "appointed"))
+            for act in evidence
+        )
+        if len(seniorities) >= 2 and (max(seniorities) - min(seniorities)) >= 2 and not role_corroborated:
             # e.g., Account Executive (IC=1) vs VP of Engineering (VP=4) with no corroborating activity
             titles = [c.raw_title or c.canonical_title for c in candidates]
             reason = (

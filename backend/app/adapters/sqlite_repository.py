@@ -432,6 +432,11 @@ class SQLiteStateRepository(StateRepositoryPort, OutboxPort):
                 if not existing:
                     conn.execute("ROLLBACK;")
                     raise ReviewNotFoundError(f"HITL review not found: {review_id}")
+                if existing["status"] != "PENDING":
+                    conn.execute("ROLLBACK;")
+                    raise InvalidReviewActionError(
+                        f"HITL review {review_id} is already resolved ({existing['status']})."
+                    )
 
                 conn.execute(
                     """

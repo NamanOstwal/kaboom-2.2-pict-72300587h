@@ -91,8 +91,17 @@ class CrossCRMSyncEngine:
         self.activity_source = activity_source
         self.repository = repository
         self.resolver = resolver
+        self._sync_lock = asyncio.Lock()
 
     async def run_sync(
+        self,
+        dry_run: bool = False,
+        until: datetime | None = None,
+    ) -> SyncRunResult:
+        async with self._sync_lock:
+            return await self._run_sync_locked(dry_run=dry_run, until=until)
+
+    async def _run_sync_locked(
         self,
         dry_run: bool = False,
         until: datetime | None = None,
@@ -105,7 +114,6 @@ class CrossCRMSyncEngine:
         cursors_before: dict[str, datetime] = {}
         all_fetched: list[RawCRMRecord] = []
         max_ts_by_source: dict[Literal["salesforce", "hubspot"], datetime] = {}
-        count_by_source: dict[Literal["salesforce", "hubspot"], int] = {}
 
         for connector in self.connectors:
             cursor = self.repository.get_cursor(connector.source_system)
@@ -114,20 +122,23 @@ class CrossCRMSyncEngine:
             all_fetched.extend(fetched)
             if fetched:
                 max_ts_by_source[connector.source_system] = max(r.updated_at for r in fetched)
-                count_by_source[connector.source_system] = len(fetched)
 
-        # Batched idempotency check
+        # Batched idempotency check (DB + intra-batch deduplication)
         key_by_record = [(rec, compute_idempotency_key(rec)) for rec in all_fetched]
         existing_keys = self.repository.get_existing_idempotency_keys(
             [key for _, key in key_by_record]
         )
         fresh_records: list[tuple[RawCRMRecord, str]] = []
+        seen_in_batch: set[str] = set()
+        count_by_source: dict[Literal["salesforce", "hubspot"], int] = {}
         skipped_idempotent = 0
         for rec, key in key_by_record:
-            if key in existing_keys:
+            if key in existing_keys or key in seen_in_batch:
                 skipped_idempotent += 1
             else:
+                seen_in_batch.add(key)
                 fresh_records.append((rec, key))
+                count_by_source[rec.source_system] = count_by_source.get(rec.source_system, 0) + 1
 
         # Early exit if nothing new to process
         if not fresh_records:
@@ -406,8 +417,8 @@ class CrossCRMSyncEngine:
 
         cursors_after = dict(cursors_before)
         if not dry_run:
-            # Single atomic BEGIN IMMEDIATE SQLite transaction
-            self.repository.commit_sync_batch(batch)
+            # Single atomic BEGIN IMMEDIATE SQLite transaction (offloaded from event loop)
+            await asyncio.to_thread(self.repository.commit_sync_batch, batch)
             for src_sys, max_ts in max_ts_by_source.items():
                 if max_ts > cursors_after.get(src_sys, datetime.min.replace(tzinfo=max_ts.tzinfo)):
                     cursors_after[src_sys] = max_ts

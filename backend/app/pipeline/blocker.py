@@ -320,36 +320,66 @@ def build_candidate_clusters(
             union_bucket(node_ids, "SHARED_INBOX_CLUSTER")
             shared_roots.add(dsu.find(node_ids[0]))
 
-    # 5. Key C / C2: Fuzzy Name within Company Domain / Company Stem O(1) Buckets
-    for bucket_map in (index.by_domain, index.by_company_stem):
-        for node_ids in bucket_map.values():
-            if len(node_ids) < 2:
-                continue
-            for i in range(len(node_ids)):
-                id_a = node_ids[i]
-                mem_a = members[id_a].contact
-                for j in range(i + 1, len(node_ids)):
-                    id_b = node_ids[j]
-                    mem_b = members[id_b].contact
-                    # Never auto-link a shared-inbox record with a non-shared record silently
-                    if mem_a.is_shared_inbox != mem_b.is_shared_inbox:
-                        continue
-                    if dsu.find(id_a) == dsu.find(id_b):
-                        continue
-                    if _fuzzy_name_company_compatible(mem_a, mem_b):
-                        dsu.union(id_a, id_b)
-                        cluster_reasons[id_a].add("FUZZY_NAME_AND_COMPANY")
+    # 5. Key C / C2: Fuzzy Name within (company_domain/stem, last_name_prefix) sub-buckets
+    # Crucial: only probe incoming records against bucket peers (never existing x existing).
+    def _company_subkeys(c: CanonicalContact) -> list[str]:
+        _, _, last = extract_name_parts(c.normalized_name)
+        prefix = last[:3] if last else ""
+        if not prefix:
+            return []
+        keys: list[str] = []
+        if c.company_domain:
+            keys.append(f"d:{c.company_domain}:{prefix}")
+        stem = normalize_company_stem(c.company_name)
+        if stem:
+            keys.append(f"s:{stem}:{prefix}")
+        return keys
 
-    # 6. Key D: Activity-Bridge Lookup inside Exact Normalized Name Bucket
+    company_subbuckets: dict[str, list[str]] = defaultdict(list)
+    for nid, mem in members.items():
+        for sk in _company_subkeys(mem.contact):
+            company_subbuckets[sk].append(nid)
+
+    seen_pairs: set[tuple[str, str]] = set()
+    for node_ids in company_subbuckets.values():
+        if len(node_ids) < 2:
+            continue
+        incoming_ids = [nid for nid in node_ids if members[nid].kind == "incoming"]
+        for id_a in incoming_ids:
+            mem_a = members[id_a].contact
+            for id_b in node_ids:
+                if id_a == id_b:
+                    continue
+                pair_key = (id_a, id_b) if id_a < id_b else (id_b, id_a)
+                if pair_key in seen_pairs:
+                    continue
+                seen_pairs.add(pair_key)
+                mem_b = members[id_b].contact
+                # Never auto-link a shared-inbox record with a non-shared record silently
+                if mem_a.is_shared_inbox != mem_b.is_shared_inbox:
+                    continue
+                if dsu.find(id_a) == dsu.find(id_b):
+                    continue
+                if _fuzzy_name_company_compatible(mem_a, mem_b):
+                    dsu.union(id_a, id_b)
+                    cluster_reasons[id_a].add("FUZZY_NAME_AND_COMPANY")
+
+    # 6. Key D: Activity-Bridge Lookup inside Exact Normalized Name Bucket (incoming only)
     if activity_index is not None:
+        seen_activity_pairs: set[tuple[str, str]] = set()
         for node_ids in index.by_normalized_name.values():
             if len(node_ids) < 2:
                 continue
-            for i in range(len(node_ids)):
-                id_a = node_ids[i]
+            incoming_ids = [nid for nid in node_ids if members[nid].kind == "incoming"]
+            for id_a in incoming_ids:
                 mem_a = members[id_a].contact
-                for j in range(i + 1, len(node_ids)):
-                    id_b = node_ids[j]
+                for id_b in node_ids:
+                    if id_a == id_b:
+                        continue
+                    pair_key = (id_a, id_b) if id_a < id_b else (id_b, id_a)
+                    if pair_key in seen_activity_pairs:
+                        continue
+                    seen_activity_pairs.add(pair_key)
                     if dsu.find(id_a) == dsu.find(id_b):
                         continue
                     mem_b = members[id_b].contact

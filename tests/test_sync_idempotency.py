@@ -15,15 +15,21 @@ from backend.app.adapters.crm_json_adapter import (
 )
 from backend.app.adapters.llm_adjudicator import HybridLLMAdjudicator
 from backend.app.adapters.sqlite_repository import SQLiteStateRepository
+from backend.app.domain.exceptions import InvalidReviewActionError
 from backend.app.domain.models import (
+    ActivityEvidence,
     AuditProvenanceRecord,
     CanonicalContact,
+    ConflictResolutionDecision,
     CursorAdvance,
     FieldResolutionTrace,
     IdempotencyEntry,
     OutboxEvent,
+    RawCRMRecord,
     SyncBatchPayload,
 )
+from backend.app.domain.policies import enforce_decision_guardrails
+from backend.app.pipeline.normalizer import normalize_raw_record
 from backend.app.pipeline.resolver import ConflictResolver
 from backend.app.pipeline.sync_engine import AsyncOutboxWorker, CrossCRMSyncEngine
 
@@ -149,6 +155,11 @@ def test_crm_json_adapter_cursor_and_hash(tmp_path: Path) -> None:
     delta_records = adapter.fetch_records(since=cutoff)
     assert [r.source_record_id for r in delta_records] == ["003B"]
 
+    # Same-second boundary record (updated_at == since) MUST be included so idempotency_log deduplicates
+    same_second = datetime(2026, 11, 16, 10, 0, 0, tzinfo=timezone.utc)
+    boundary_records = adapter.fetch_records(since=same_second)
+    assert [r.source_record_id for r in boundary_records] == ["003B"]
+
 
 def test_activity_adapter_loads_seed_activities() -> None:
     activities_path = Path("data/raw/activities.json")
@@ -206,9 +217,11 @@ async def test_end_to_end_dry_run_live_sync_and_idempotency(tmp_path: Path) -> N
     assert elena[0].primary_email == "erostova@northwindlogistics.io"
     assert "elena.rostova@vandelaysystems.com" in elena[0].secondary_emails
 
-    # 3. Re-running with zero new changes processes 0 records (cursor + idempotency)
+    # 3. Re-running with zero new changes re-checks exact boundary records via updated_at < since_utc
+    # and drops them deterministically via idempotency_log (0 records processed)
     repeat_res = await engine.run_sync(dry_run=False)
-    assert repeat_res.fetched_records == 0
+    assert repeat_res.fetched_records == 2
+    assert repeat_res.skipped_idempotent == 2
     assert repeat_res.records_processed == 0
 
     # 4. Resetting cursor manually while keeping idempotency_log still skips all 29 unchanged records!
@@ -226,3 +239,165 @@ async def test_end_to_end_dry_run_live_sync_and_idempotency(tmp_path: Path) -> N
     drained = worker.process_once()
     assert drained == run1.outbox_events_queued
     assert repo.fetch_pending_events() == []
+
+
+@pytest.mark.asyncio
+async def test_intra_batch_duplicates_and_concurrent_sync_lock(tmp_path: Path) -> None:
+    import asyncio
+
+    sf_path = tmp_path / "sf.json"
+    hs_path = tmp_path / "hs.json"
+    act_path = tmp_path / "act.json"
+
+    dup_payload = {
+        "Id": "003DUP1",
+        "FirstName": "Maya",
+        "LastName": "Lin",
+        "Email": "maya.lin@northwindlogistics.io",
+        "Title": "Account Executive",
+        "AccountName": "Northwind Logistics",
+        "LastModifiedDate": "2026-11-10T10:00:00Z",
+    }
+    sf_path.write_text(json.dumps({"contacts": [dup_payload, dup_payload]}), encoding="utf-8")
+    hs_path.write_text(json.dumps({"contacts": []}), encoding="utf-8")
+    act_path.write_text(json.dumps([]), encoding="utf-8")
+
+    repo = SQLiteStateRepository(tmp_path / "concurrent.db")
+    engine = CrossCRMSyncEngine(
+        connectors=[
+            FileCRMConnectorAdapter("salesforce", sf_path),
+            FileCRMConnectorAdapter("hubspot", hs_path),
+        ],
+        activity_source=JsonActivityAdapter(act_path),
+        repository=repo,
+        resolver=ConflictResolver(adjudicator=HybridLLMAdjudicator(force_mock=True)),
+    )
+
+    res_a, res_b = await asyncio.gather(engine.run_sync(), engine.run_sync())
+    total_processed = res_a.records_processed + res_b.records_processed
+    total_skipped = res_a.skipped_idempotent + res_b.skipped_idempotent
+    assert total_processed == 1
+    assert total_skipped == 3  # 1 intra-batch dup in first run + 2 boundary replays in second run
+    assert len(repo.list_unified_contacts()) == 1
+
+
+def test_guardrail_rejects_hallucinated_evidence_and_unrelated_fyi_bypass(tmp_path: Path) -> None:
+    ts = datetime(2026, 11, 10, 10, 0, tzinfo=timezone.utc)
+    rec_a = RawCRMRecord(
+        source_system="salesforce",
+        source_record_id="003A",
+        payload_hash="h1",
+        updated_at=ts,
+        raw_payload={
+            "Id": "003A",
+            "FirstName": "Chris",
+            "LastName": "Morgan",
+            "Email": "c.morgan@stratoscloud.io",
+            "Title": "Account Executive",
+            "Phone": "+1-650-555-0130",
+            "AccountName": "Stratos Cloud",
+            "AccountDomain": "stratoscloud.io",
+            "LastModifiedDate": "2026-11-10T10:00:00Z",
+        },
+    )
+    rec_b = RawCRMRecord(
+        source_system="hubspot",
+        source_record_id="hs-B",
+        payload_hash="h2",
+        updated_at=ts,
+        raw_payload={
+            "hs_object_id": "hs-B",
+            "firstname": "Chris",
+            "lastname": "Morgan",
+            "email": "c.morgan@stratoscloud.io",
+            "jobtitle": "VP of Engineering",
+            "phone": "+1-650-555-0130",
+            "company": "Stratos Cloud",
+            "company_domain": "stratoscloud.io",
+            "hs_lastmodifieddate": "2026-11-12T10:00:00Z",
+        },
+    )
+    cand_a = normalize_raw_record(rec_a)
+    cand_b = normalize_raw_record(rec_b)
+
+    # 1. Hallucinated evidence_id MUST be caught and overridden to FLAG_FOR_HUMAN
+    hallucinated = ConflictResolutionDecision(
+        cluster_id="clu_test",
+        action="AUTO_MERGE",
+        confidence_score=0.95,
+        merged_contact=cand_a,
+        field_traces=[
+            FieldResolutionTrace(
+                field_name="canonical_title",
+                chosen_value="VP of Engineering",
+                winning_source="hubspot",
+                rule_applied="LLM_INFERRED",
+                evidence_id="act-hallucinated-999",
+                rationale="Fake citation.",
+            )
+        ],
+        summary_reasoning="Merged with fake citation.",
+    )
+    guarded = enforce_decision_guardrails(
+        hallucinated,
+        [cand_a, cand_b],
+        valid_evidence_ids={"003A", "hs-B"},
+    )
+    assert guarded.action == "FLAG_FOR_HUMAN"
+    assert guarded.merged_contact is None
+
+    # 2. Unrelated FYI email must NOT bypass SENIORITY_CONFLICT_HITL
+    adjudicator = HybridLLMAdjudicator(force_mock=True)
+    fyi_act = ActivityEvidence(
+        activity_id="act-fyi",
+        type="email",
+        timestamp=ts,
+        participants=["Chris Morgan"],
+        snippet="FYI: Chris Morgan attended our quarterly webinar.",
+    )
+    seniority_decision = adjudicator.heuristic_adjudicate(
+        cluster_id="clu_sen",
+        candidates=[cand_a, cand_b],
+        raw_records=[rec_a, rec_b],
+        evidence=[fyi_act],
+    )
+    assert seniority_decision.action == "FLAG_FOR_HUMAN"
+
+    # 3. HITL double-resolve raises InvalidReviewActionError
+    repo = SQLiteStateRepository(tmp_path / "hitl_state.db")
+    from backend.app.domain.models import HitlReviewItem
+
+    review = HitlReviewItem(
+        review_id="rev_001",
+        cluster_id="clu_sen",
+        candidate_records=[cand_a, cand_b],
+        evidence=[fyi_act],
+        proposed_decision=seniority_decision,
+        status="PENDING",
+    )
+    repo.commit_sync_batch(SyncBatchPayload(hitl_items=[review]))
+    audit_rec = AuditProvenanceRecord(
+        audit_id="aud_1",
+        sync_run_id="hitl_rev_001",
+        contact_id="rev_001",
+        action="IGNORED",
+        confidence=1.0,
+        traces=[],
+    )
+    repo.resolve_hitl_review(
+        review_id="rev_001",
+        resolution_status="IGNORED",
+        reviewer_note="First pass",
+        contacts_to_upsert=[],
+        audit_records=[audit_rec],
+        outbox_events=[],
+    )
+    with pytest.raises(InvalidReviewActionError):
+        repo.resolve_hitl_review(
+            review_id="rev_001",
+            resolution_status="IGNORED",
+            reviewer_note="Replay",
+            contacts_to_upsert=[],
+            audit_records=[audit_rec],
+            outbox_events=[],
+        )

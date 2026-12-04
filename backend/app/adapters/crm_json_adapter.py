@@ -93,7 +93,8 @@ class FileCRMConnectorAdapter(CRMConnectorPort):
         records: list[RawCRMRecord] = []
         for item in self._load_raw_items():
             record_id, updated_at = self._extract_id_and_timestamp(item)
-            if since_utc is not None and updated_at <= since_utc:
+            # Inclusive lower bound avoids dropping same-second updates; idempotency_log drops exact replays
+            if since_utc is not None and updated_at < since_utc:
                 continue
             if until_utc is not None and updated_at > until_utc:
                 continue

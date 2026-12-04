@@ -71,3 +71,56 @@ def test_blocker_clusters_all_mandatory_seed_scenarios() -> None:
     elena_sliced = act_index.slice_for_cluster(cl_elena.incoming_contacts, max_snippets=3)
     assert any(a.activity_id == "act-001" for a in elena_sliced)
     assert len(elena_sliced) <= 3
+
+
+def test_blocker_never_compares_existing_by_existing(monkeypatch) -> None:
+    from datetime import datetime, timezone
+    from backend.app.domain.models import CanonicalContact, RawCRMRecord
+    from backend.app.pipeline import blocker
+
+    ts = datetime(2026, 11, 10, 10, 0, tzinfo=timezone.utc)
+    existing = [
+        CanonicalContact(
+            contact_id=f"ex-{i}",
+            full_name=f"Alice Example{i}",
+            normalized_name=f"alice example{i}",
+            primary_email=f"alice{i}@acme.io",
+            company_name="Acme Corp",
+            company_domain="acme.io",
+            source_links={"salesforce": f"003EX{i}"},
+            last_updated_at=ts,
+        )
+        for i in range(5)
+    ]
+    incoming_raw = RawCRMRecord(
+        source_system="hubspot",
+        source_record_id="hs-new",
+        payload_hash="hnew",
+        updated_at=ts,
+        raw_payload={
+            "hs_object_id": "hs-new",
+            "firstname": "Bob",
+            "lastname": "Builder",
+            "email": "bob@acme.io",
+            "company": "Acme Corp",
+            "company_domain": "acme.io",
+            "hs_lastmodifieddate": "2026-11-10T10:00:00Z",
+        },
+    )
+
+    compared_pairs: list[tuple[str, str]] = []
+    real_fn = blocker._fuzzy_name_company_compatible
+
+    def spy_compat(a: CanonicalContact, b: CanonicalContact) -> bool:
+        compared_pairs.append((a.contact_id, b.contact_id))
+        return real_fn(a, b)
+
+    monkeypatch.setattr(blocker, "_fuzzy_name_company_compatible", spy_compat)
+    clusters = build_candidate_clusters(
+        incoming_pairs=[(incoming_raw, normalize_raw_record(incoming_raw))],
+        existing_contacts=existing,
+    )
+    assert len(clusters) == 1
+    # Existing contacts share prefix 'exa', incoming 'bui' -> zero existing x existing comparisons!
+    assert compared_pairs == []
+

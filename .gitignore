@@ -19,3 +19,4 @@ dist/
 build/
 coverage/
 *.log
+*.tsbuildinfo

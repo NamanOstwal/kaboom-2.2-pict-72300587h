@@ -187,13 +187,14 @@ def enforce_decision_guardrails(
     decision: ConflictResolutionDecision,
     candidates: list[CanonicalContact],
     confidence_threshold: float = DEFAULT_CONFIDENCE_THRESHOLD,
+    valid_evidence_ids: set[str] | None = None,
 ) -> ConflictResolutionDecision:
     """Apply deterministic policy guardrails after LLM or heuristic adjudication.
 
     Enforces:
     - Rule 1: Shared-inbox trap across distinct person names -> FLAG_FOR_HUMAN (<=0.40)
     - Rule 4: Confidence gate (< 0.85) -> FLAG_FOR_HUMAN
-    - Grounding check: AUTO_MERGE requires non-empty field_traces with valid evidence_id
+    - Grounding check: AUTO_MERGE requires non-empty field_traces citing real evidence_ids
     """
     distinct_names = {c.normalized_name for c in candidates if c.normalized_name}
     has_shared_inbox = any(c.is_shared_inbox for c in candidates)
@@ -228,13 +229,23 @@ def enforce_decision_guardrails(
             ambiguity_reason=reason,
         )
 
-    # Evidence grounding check on AUTO_MERGE
+    # Evidence grounding check on AUTO_MERGE (verify non-empty AND non-hallucinated evidence_ids)
     if decision.action == "AUTO_MERGE":
-        valid_traces = [t for t in decision.field_traces if t.evidence_id and t.evidence_id.strip()]
-        if not valid_traces:
+        valid_traces = [
+            t
+            for t in decision.field_traces
+            if t.evidence_id
+            and t.evidence_id.strip()
+            and (valid_evidence_ids is None or t.evidence_id in valid_evidence_ids)
+        ]
+        if (
+            not valid_traces
+            or len(valid_traces) != len(decision.field_traces)
+            or decision.merged_contact is None
+        ):
             reason = (
-                "Adjudicator proposed AUTO_MERGE without an evidence_id citation; "
-                "routed to HITL per Evidence-Grounding Mandate."
+                "Adjudicator proposed AUTO_MERGE without verified evidence_id citations "
+                "or missing merged_contact; routed to HITL per Evidence-Grounding Mandate."
             )
             return ConflictResolutionDecision(
                 cluster_id=decision.cluster_id,

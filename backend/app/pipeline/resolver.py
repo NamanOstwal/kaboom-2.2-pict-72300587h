@@ -146,6 +146,25 @@ def _compare_canonical_diff(
     return diffs
 
 
+def _collect_valid_evidence_ids(
+    cluster: CandidateCluster,
+    candidates: list[CanonicalContact],
+    evidence: list[ActivityEvidence],
+) -> set[str]:
+    """Build the authoritative allow-list of evidence IDs for grounding verification."""
+    valid_ids: set[str] = {a.activity_id for a in evidence if a.activity_id}
+    for c in candidates:
+        valid_ids.add(c.contact_id)
+        for val in c.source_links.values():
+            for part in str(val).split(","):
+                part = part.strip()
+                if part:
+                    valid_ids.add(part)
+    for rec in cluster.raw_records:
+        valid_ids.add(rec.source_record_id)
+    return valid_ids
+
+
 class ConflictResolver:
     """Orchestrates fast-path rules -> evidence slicing -> parallel AI adjudication -> HITL guardrails."""
 
@@ -316,6 +335,9 @@ class ConflictResolver:
         for idx, cluster in enumerate(clusters):
             effective, before_state, target_contact_id = _prepare_effective_candidates(cluster)
             sliced_evidence = activity_index.slice_for_cluster(effective, max_snippets=3)
+            valid_evidence_ids = _collect_valid_evidence_ids(
+                cluster, effective, sliced_evidence
+            )
 
             fast_decision = self._try_fast_path(
                 cluster=cluster,
@@ -329,6 +351,7 @@ class ConflictResolver:
                     fast_decision,
                     effective,
                     confidence_threshold=self.confidence_threshold,
+                    valid_evidence_ids=valid_evidence_ids,
                 )
                 results[idx] = ClusterResolutionResult(
                     cluster=cluster,
@@ -341,7 +364,15 @@ class ConflictResolver:
                 )
             else:
                 pending_llm_tasks.append(
-                    (idx, cluster, effective, before_state, target_contact_id, sliced_evidence)
+                    (
+                        idx,
+                        cluster,
+                        effective,
+                        before_state,
+                        target_contact_id,
+                        sliced_evidence,
+                        valid_evidence_ids,
+                    )
                 )
 
         async def _adjudicate_one(
@@ -351,6 +382,7 @@ class ConflictResolver:
             before: CanonicalContact | None,
             target_id: str | None,
             ev: list[ActivityEvidence],
+            valid_ev_ids: set[str],
         ) -> None:
             async with semaphore:
                 decision = await self.adjudicator.adjudicate(
@@ -374,6 +406,7 @@ class ConflictResolver:
                     decision,
                     cand,
                     confidence_threshold=self.confidence_threshold,
+                    valid_evidence_ids=valid_ev_ids,
                 )
                 results[slot_idx] = ClusterResolutionResult(
                     cluster=cl,
@@ -388,8 +421,10 @@ class ConflictResolver:
         if pending_llm_tasks:
             await asyncio.gather(
                 *[
-                    _adjudicate_one(slot, cl, cand, before, target_id, ev)
-                    for slot, cl, cand, before, target_id, ev in pending_llm_tasks
+                    _adjudicate_one(
+                        slot, cl, cand, before, target_id, ev, valid_ev_ids
+                    )
+                    for slot, cl, cand, before, target_id, ev, valid_ev_ids in pending_llm_tasks
                 ]
             )
 

@@ -16,16 +16,35 @@
 
 Runs end-to-end locally with zero external infrastructure (SQLite in WAL mode + deterministic offline LLM fallback when no API key is configured in `.env`):
 
+### Windows (PowerShell)
+
+```powershell
+# 1. Create virtual environment and install backend dependencies
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+# 2. Run the unit tests, 16-case evaluation scorecard, and incremental Run 1 -> Delta -> Run 2 demo
+pytest -v
+python eval/run_eval.py
+python scripts/demo_incremental.py
+
+# 3. Start the FastAPI backend + Next.js HITL & Diff Console (run frontend in a second terminal)
+uvicorn backend.app.main:app --reload --port 8000
+cd frontend; npm install; npm run dev
+```
+
+### macOS / Linux
+
 ```bash
 # 1. Create virtual environment and install backend dependencies
-python -m venv .venv && .\.venv\Scripts\activate && pip install -r requirements.txt   # Linux/macOS: source .venv/bin/activate
+python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
 
 # 2. Run the unit tests, 16-case evaluation scorecard, and incremental Run 1 -> Delta -> Run 2 demo
 pytest -v && python eval/run_eval.py && python scripts/demo_incremental.py
 
-# 3. Start the FastAPI backend + Next.js HITL & Diff Console
+# 3. Start the FastAPI backend + Next.js HITL & Diff Console (run frontend in a second terminal)
 uvicorn backend.app.main:app --reload --port 8000
-# In a second terminal:
 cd frontend && npm install && npm run dev
 ```
 

@@ -8,14 +8,17 @@ Supports:
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
+import random
 import re
-from typing import Any
+from typing import Any, Literal
 
 import instructor
 from google import genai
 from openai import AsyncOpenAI
+from pydantic import BaseModel, Field
 from rapidfuzz import fuzz
 
 from backend.app.config import Settings, get_settings
@@ -27,18 +30,55 @@ from backend.app.domain.models import (
     RawCRMRecord,
 )
 from backend.app.domain.policies import (
+    COMPANY_FUZZY_THRESHOLD,
     NAME_FUZZY_THRESHOLD,
     SENIORITY_RANK,
-    COMPANY_FUZZY_THRESHOLD,
+    SeniorityLevel,
+    is_shared_inbox_email,
 )
 from backend.app.pipeline.normalizer import (
+    canonicalize_title,
     deterministic_contact_id,
     expand_nickname_name,
     extract_name_parts,
     normalize_company_stem,
+    normalize_domain,
+    normalize_email,
     normalize_person_name,
+    normalize_phone_e164,
 )
 from backend.app.ports.adjudicator import ConflictAdjudicatorPort
+
+
+class _LLMTraceOutput(BaseModel):
+    """Gemini-compatible flat trace schema (avoids bare Any/additionalProperties)."""
+
+    field_name: str
+    chosen_value: str | None = None
+    rejected_value: str | None = None
+    winning_source: str
+    rule_applied: str
+    evidence_id: str
+    rationale: str
+
+
+class _LLMAdjudicationOutput(BaseModel):
+    """Structured Instructor output schema compatible with Gemini Developer API, OpenAI, and Ollama."""
+
+    action: Literal["AUTO_MERGE", "KEEP_SEPARATE", "NO_OP", "FLAG_FOR_HUMAN"]
+    confidence_score: float = Field(ge=0.0, le=1.0)
+    full_name: str | None = None
+    primary_email: str | None = None
+    secondary_emails: list[str] = Field(default_factory=list)
+    phone_e164: str | None = None
+    raw_title: str | None = None
+    canonical_title: str | None = None
+    seniority: SeniorityLevel = "Unknown"
+    company_name: str | None = None
+    company_domain: str | None = None
+    field_traces: list[_LLMTraceOutput] = Field(min_length=1)
+    summary_reasoning: str
+    ambiguity_reason: str | None = None
 
 logger = logging.getLogger(__name__)
 
@@ -390,6 +430,11 @@ class HybridLLMAdjudicator(ConflictAdjudicatorPort):
         raw_records: list[RawCRMRecord],
         evidence: list[ActivityEvidence],
     ) -> list[dict[str, str]]:
+        valid_ids = sorted(
+            {a.activity_id for a in evidence if a.activity_id}
+            | {r.source_record_id for r in raw_records}
+            | {v for c in candidates for val in c.source_links.values() for v in str(val).split(",") if v}
+        )
         system_prompt = (
             "You are an enterprise CRM Entity Resolution & Conflict Adjudication engine.\n"
             "You MUST never guess silently. Follow these mandatory rules:\n"
@@ -403,10 +448,17 @@ class HybridLLMAdjudicator(ConflictAdjudicatorPort):
             "4. Partial/Ambiguous Matches: If key fields are missing/truncated or initials are ambiguous "
             "(e.g. 'S. K. Patel' vs 'Sanjay Patel' with missing email), return FLAG_FOR_HUMAN.\n"
             "5. Title Variants: Canonicalize formal titles and preserve rejected variants in field_traces.\n"
-            "6. Every FieldResolutionTrace MUST cite an exact source record ID or activity_id in evidence_id."
+            "6. Large Seniority Conflict: If seniority differs by >= 2 levels (e.g. Account Executive vs VP of Engineering) "
+            "without explicit promotion/role change corroboration in activity snippets, return FLAG_FOR_HUMAN.\n"
+            "7. Conflicting Email & Phone at Same Company: If BOTH emails and phones conflict with no activity confirming "
+            "both addresses belong to the same person, return FLAG_FOR_HUMAN.\n"
+            f"8. STRICT GROUNDING: Every decision (including KEEP_SEPARATE and FLAG_FOR_HUMAN, not just AUTO_MERGE) "
+            f"MUST include at least one FieldResolutionTrace in field_traces whose evidence_id is an exact ID from: {valid_ids}. "
+            "Never invent an evidence_id."
         )
         payload = {
             "cluster_id": cluster_id,
+            "valid_evidence_ids": valid_ids,
             "candidates": [c.model_dump(mode="json") for c in candidates],
             "raw_records": [
                 {
@@ -424,6 +476,115 @@ class HybridLLMAdjudicator(ConflictAdjudicatorPort):
             {"role": "user", "content": json.dumps(payload, indent=2)},
         ]
 
+    @staticmethod
+    def _to_domain_decision(
+        cluster_id: str,
+        llm_out: _LLMAdjudicationOutput,
+        candidates: list[CanonicalContact],
+        existing_contact_id: str | None = None,
+    ) -> ConflictResolutionDecision:
+        ordered = sorted(candidates, key=lambda c: c.last_updated_at, reverse=True)
+        newest = ordered[0]
+        traces = [
+            FieldResolutionTrace(
+                field_name=t.field_name,
+                chosen_value=t.chosen_value,
+                rejected_value=t.rejected_value,
+                winning_source=t.winning_source,
+                rule_applied=t.rule_applied,
+                evidence_id=t.evidence_id,
+                rationale=t.rationale,
+            )
+            for t in llm_out.field_traces
+        ]
+
+        merged_contact: CanonicalContact | None = None
+        separate_contacts: list[CanonicalContact] = []
+
+        if llm_out.action in ("AUTO_MERGE", "NO_OP"):
+            merged_links: dict[str, str] = {}
+            for c in reversed(ordered):
+                for sys_name, rec_id in c.source_links.items():
+                    merged_links[sys_name] = rec_id
+            target_id = existing_contact_id or deterministic_contact_id(merged_links)
+
+            full_name = (llm_out.full_name or newest.full_name).strip()
+            primary_email = normalize_email(llm_out.primary_email) or next(
+                (c.primary_email for c in ordered if c.primary_email), None
+            )
+            all_emails: list[str] = []
+            for raw_em in [*llm_out.secondary_emails, *(e for c in ordered for e in [c.primary_email, *c.secondary_emails])]:
+                norm_em = normalize_email(raw_em)
+                if norm_em and norm_em != primary_email and norm_em not in all_emails:
+                    all_emails.append(norm_em)
+
+            raw_title = llm_out.raw_title or newest.raw_title
+            canon_title = llm_out.canonical_title
+            seniority = llm_out.seniority
+            if not canon_title or seniority == "Unknown":
+                inferred_title, inferred_sen = canonicalize_title(canon_title or raw_title)
+                canon_title = canon_title or inferred_title
+                if seniority == "Unknown":
+                    seniority = inferred_sen
+
+            phone_e164 = normalize_phone_e164(llm_out.phone_e164) or next(
+                (c.phone_e164 for c in ordered if c.phone_e164), None
+            )
+            company_name = llm_out.company_name or next(
+                (c.company_name for c in ordered if c.company_name), None
+            )
+            company_domain = normalize_domain(llm_out.company_domain, email=primary_email) or next(
+                (c.company_domain for c in ordered if c.company_domain), None
+            )
+
+            merged_contact = CanonicalContact(
+                contact_id=target_id,
+                full_name=full_name,
+                normalized_name=normalize_person_name(full_name),
+                primary_email=primary_email,
+                secondary_emails=all_emails,
+                is_shared_inbox=is_shared_inbox_email(primary_email)
+                and len({c.normalized_name for c in ordered}) == 1,
+                phone_e164=phone_e164,
+                raw_title=raw_title,
+                canonical_title=canon_title,
+                seniority=seniority,
+                company_name=company_name,
+                company_domain=company_domain,
+                source_links=merged_links,
+                last_updated_at=newest.last_updated_at,
+            )
+        else:
+            separate_contacts = list(candidates)
+            if not traces and candidates:
+                src_ids = ",".join(_pick_primary_source_label(c)[1] for c in candidates[:2])
+                traces = [
+                    FieldResolutionTrace(
+                        field_name="identity_comparison",
+                        chosen_value=llm_out.action,
+                        rejected_value=None,
+                        winning_source="llm_adjudicator",
+                        rule_applied="LLM_DISTINCT_OR_AMBIGUOUS",
+                        evidence_id=src_ids.split(",")[0],
+                        rationale=llm_out.summary_reasoning,
+                    )
+                ]
+
+        ambiguity_reason = llm_out.ambiguity_reason
+        if llm_out.action == "FLAG_FOR_HUMAN" and (not ambiguity_reason or not ambiguity_reason.strip()):
+            ambiguity_reason = llm_out.summary_reasoning or "Flagged for human review by LLM adjudicator."
+
+        return ConflictResolutionDecision(
+            cluster_id=cluster_id,
+            action=llm_out.action,
+            confidence_score=llm_out.confidence_score,
+            merged_contact=merged_contact,
+            separate_contacts=separate_contacts,
+            field_traces=traces,
+            summary_reasoning=llm_out.summary_reasoning,
+            ambiguity_reason=ambiguity_reason,
+        )
+
     async def adjudicate(
         self,
         cluster_id: str,
@@ -433,25 +594,43 @@ class HybridLLMAdjudicator(ConflictAdjudicatorPort):
         existing_contact_id: str | None = None,
     ) -> ConflictResolutionDecision:
         if self._client is not None and self.provider != "mock":
-            try:
-                messages = self._build_prompt_messages(cluster_id, candidates, raw_records, evidence)
-                kwargs: dict[str, Any] = {
-                    "response_model": ConflictResolutionDecision,
-                    "messages": messages,
-                    "max_retries": 2,
-                }
-                if self.provider in ("openai", "ollama"):
-                    kwargs["model"] = self._model_name
-                decision = await self._client.chat.completions.create(**kwargs)
-                return decision
-            except Exception as exc:
+            messages = self._build_prompt_messages(cluster_id, candidates, raw_records, evidence)
+            kwargs: dict[str, Any] = {
+                "response_model": _LLMAdjudicationOutput,
+                "messages": messages,
+                "max_retries": 2,
+            }
+            if self.provider in ("openai", "ollama"):
+                kwargs["model"] = self._model_name
+
+            max_transient_attempts = 3
+            last_exc: Exception | None = None
+            for attempt in range(max_transient_attempts):
+                try:
+                    llm_out = await self._client.chat.completions.create(**kwargs)
+                    return self._to_domain_decision(
+                        cluster_id=cluster_id,
+                        llm_out=llm_out,
+                        candidates=candidates,
+                        existing_contact_id=existing_contact_id,
+                    )
+                except Exception as exc:
+                    last_exc = exc
+                    msg = str(exc)
+                    is_transient = any(tok in msg for tok in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED"))
+                    if is_transient and attempt < max_transient_attempts - 1:
+                        await asyncio.sleep(0.5 * (2**attempt) + random.uniform(0.05, 0.25))
+                        continue
+                    break
+
+            if last_exc is not None:
                 if not self.fallback_on_error:
-                    raise
+                    raise last_exc
                 logger.warning(
                     "LLM adjudicator (%s) failed for cluster %s (%s); using deterministic fallback.",
                     self.provider,
                     cluster_id,
-                    exc,
+                    last_exc,
                 )
 
         return self.heuristic_adjudicate(

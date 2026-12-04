@@ -228,7 +228,7 @@ export default function HomePage() {
       {/* CRM Shell Layout */}
       <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col lg:flex-row">
         {/* Left CRM Sidebar */}
-        <aside className="lg:w-64 shrink-0 border-b lg:border-b-0 lg:border-r border-black/10 bg-[#f8f8f8] px-4 py-4 lg:py-6 flex flex-col justify-between gap-6">
+        <aside className="lg:w-60 shrink-0 border-b lg:border-b-0 lg:border-r border-black/10 bg-[#f8f8f8] px-3.5 py-4 lg:py-6 flex flex-col justify-between gap-6">
           <div className="space-y-1.5">
             <div className="px-3 pb-2 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[#16121a80]">
               Workspace
@@ -368,7 +368,7 @@ export default function HomePage() {
         </aside>
 
         {/* Main Workspace Canvas */}
-        <main className="relative flex-1 min-w-0 overflow-x-hidden px-4 sm:px-6 lg:px-10 py-7 space-y-6">
+        <main className="relative flex-1 min-w-0 overflow-x-hidden px-4 sm:px-6 lg:px-7 xl:px-9 py-7 space-y-6">
           {/* Subtle Kaboom signature ambient radial glow */}
           <div
             aria-hidden="true"
@@ -611,16 +611,18 @@ export default function HomePage() {
 
               <div className="overflow-hidden rounded-2xl border border-black/10 bg-white shadow-[0_1px_3px_rgba(22,18,26,0.04)]">
                 <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-black/[0.06] text-left text-xs">
-                    <thead className="bg-[#f8f8f8] font-mono text-[10px] uppercase tracking-[0.12em] text-[#16121a80]">
+                  <table className="w-full divide-y divide-black/[0.06] text-left text-xs">
+                    <thead className="bg-[#f8f8f8] font-mono text-[10px] uppercase tracking-[0.1em] text-[#16121a80]">
                       <tr>
-                        <th className="px-5 py-3.5 font-medium">Contact</th>
-                        <th className="px-5 py-3.5 font-medium">Account</th>
-                        <th className="px-5 py-3.5 font-medium">Role &amp; Seniority</th>
-                        <th className="px-5 py-3.5 font-medium">Email(s)</th>
-                        <th className="px-5 py-3.5 font-medium">Phone (E.164)</th>
-                        <th className="px-5 py-3.5 font-medium">Linked CRMs</th>
-                        <th className="px-4 py-3.5 font-medium text-right">Audit</th>
+                        <th className="pl-4 pr-3 py-3.5 font-medium">Contact</th>
+                        <th className="px-3 py-3.5 font-medium">Account</th>
+                        <th className="px-3 py-3.5 font-medium">Role &amp; Seniority</th>
+                        <th className="px-3 py-3.5 font-medium">Email(s)</th>
+                        <th className="px-3 py-3.5 font-medium whitespace-nowrap">Phone (E.164)</th>
+                        <th className="px-3 py-3.5 font-medium whitespace-nowrap">Linked CRMs</th>
+                        <th className="sticky right-0 z-10 bg-[#f8f8f8] pl-3 pr-4 py-3.5 font-medium text-right whitespace-nowrap shadow-[-8px_0_12px_-10px_rgba(22,18,26,0.12)]">
+                          Audit
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-black/[0.05]">
@@ -636,61 +638,68 @@ export default function HomePage() {
                           <tr
                             key={c.contact_id}
                             onClick={() => void handleOpenContact(c)}
-                            className="group cursor-pointer hover:bg-[#ad30a508] transition"
+                            className="group cursor-pointer hover:bg-[#fcf6fb] transition-colors"
                           >
-                            <td className="px-5 py-3.5">
-                              <div className="flex items-center gap-3">
+                            <td className="pl-4 pr-3 py-3">
+                              <div className="flex items-center gap-2.5 min-w-[140px]">
                                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#ad30a5] to-[#6f1f6a] font-mono text-[11px] font-semibold text-white">
                                   {initials(c.full_name)}
                                 </div>
-                                <div>
-                                  <div className="font-medium text-sm text-[#16121a] group-hover:text-[#83247d] transition">
+                                <div className="min-w-0">
+                                  <div className="font-medium text-sm text-[#16121a] group-hover:text-[#83247d] transition leading-snug">
                                     {c.full_name}
                                   </div>
-                                  <div className="font-mono text-[10px] text-[#16121a57]">
-                                    {c.contact_id.slice(0, 12)}...
+                                  <div className="font-mono text-[10px] text-[#16121a57] whitespace-nowrap">
+                                    {c.contact_id.slice(0, 10)}...
                                   </div>
                                 </div>
                               </div>
                             </td>
-                            <td className="px-5 py-3.5">
-                              <div className="font-medium text-[#16121a]">
+                            <td className="px-3 py-3 max-w-[155px]">
+                              <div className="font-medium text-[#16121a] leading-snug">
                                 {c.company_name || "—"}
                               </div>
                               {c.company_domain && (
-                                <div className="font-mono text-[10px] text-[#16121a80]">
+                                <div className="font-mono text-[10px] text-[#16121a80] break-all">
                                   {c.company_domain}
                                 </div>
                               )}
                             </td>
-                            <td className="px-5 py-3.5">
-                              <div className="text-[#16121a]">
+                            <td className="px-3 py-3 max-w-[150px]">
+                              <div className="text-[#16121a] leading-snug">
                                 {c.canonical_title || c.raw_title || "—"}
                               </div>
-                              <span className="mt-0.5 inline-block rounded-full border border-[#ad30a533] bg-[#ad30a510] px-2 py-0.5 font-mono text-[10px] font-medium text-[#83247d]">
+                              <span className="mt-1 inline-block rounded-full border border-[#ad30a533] bg-[#ad30a510] px-2 py-0.5 font-mono text-[10px] font-medium text-[#83247d]">
                                 {c.seniority}
                               </span>
                             </td>
-                            <td className="px-5 py-3.5 font-mono text-[#16121aa8]">
-                              <div className="text-[#16121a]">{c.primary_email || "—"}</div>
+                            <td className="px-3 py-3 max-w-[190px] font-mono text-[11px] text-[#16121aa8]">
+                              <div className="text-[#16121a] break-all">
+                                {c.primary_email || "—"}
+                              </div>
                               {c.secondary_emails.length > 0 && (
-                                <div className="text-[10px] text-[#16121a57]">
+                                <div className="mt-0.5 text-[10px] text-[#16121a57] break-all">
                                   +{c.secondary_emails.join(", ")}
                                 </div>
                               )}
                             </td>
-                            <td className="px-5 py-3.5 font-mono text-[#16121aa8]">
+                            <td className="px-3 py-3 font-mono text-[11px] text-[#16121aa8] whitespace-nowrap">
                               {c.phone_e164 || "—"}
                             </td>
-                            <td className="px-5 py-3.5">
-                              <div className="flex flex-wrap gap-1.5">
+                            <td className="px-3 py-3">
+                              <div className="flex flex-col items-start gap-1">
                                 {Object.entries(c.source_links).map(([sys, id]) => (
-                                  <CrmBadge key={`${sys}-${id}`} system={sys} recordId={id} />
+                                  <CrmBadge
+                                    key={`${sys}-${id}`}
+                                    system={sys}
+                                    recordId={id}
+                                    compact
+                                  />
                                 ))}
                               </div>
                             </td>
-                            <td className="px-4 py-3.5 text-right">
-                              <span className="inline-flex items-center gap-1 rounded-full border border-black/10 px-2.5 py-1 font-mono text-[10px] text-[#16121a80] group-hover:border-[#ad30a538] group-hover:text-[#83247d]">
+                            <td className="sticky right-0 z-10 bg-white group-hover:bg-[#fcf6fb] transition-colors pl-3 pr-4 py-3 text-right whitespace-nowrap shadow-[-8px_0_12px_-10px_rgba(22,18,26,0.1)]">
+                              <span className="inline-flex items-center gap-1 rounded-full border border-black/15 bg-white px-2.5 py-1 font-mono text-[10px] font-medium text-[#16121aa8] group-hover:border-[#ad30a538] group-hover:text-[#83247d]">
                                 Trace <ArrowUpRight className="h-3 w-3" />
                               </span>
                             </td>

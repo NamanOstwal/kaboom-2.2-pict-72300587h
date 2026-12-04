@@ -82,7 +82,7 @@ export function HitlCard({ item, onResolve }: HitlCardProps) {
           <h4 className="kaboom-eyebrow mb-3">
             Candidate CRM Records ({item.candidate_records.length})
           </h4>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
             {item.candidate_records.map((cand, idx) => {
               const primarySource = Object.keys(cand.source_links)[0] || "crm";
               const isSf = primarySource === "salesforce";
@@ -91,24 +91,24 @@ export function HitlCard({ item, onResolve }: HitlCardProps) {
               return (
                 <div
                   key={`${cand.contact_id}-${idx}`}
-                  className="rounded-xl border border-black/10 bg-[#fdfdfd] overflow-hidden text-xs"
+                  className="min-w-0 rounded-xl border border-black/10 bg-[#fdfdfd] overflow-hidden text-xs"
                 >
                   <div
                     className={`h-1 w-full ${
                       isSf ? "bg-[#00A1E0]" : isHs ? "bg-[#FF7A59]" : "bg-[#ad30a5]"
                     }`}
                   />
-                  <div className="p-4 space-y-2.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="font-display text-base font-medium text-[#16121a]">
+                  <div className="p-4 space-y-2.5 min-w-0">
+                    <div className="flex flex-wrap items-start justify-between gap-2 min-w-0">
+                      <div className="min-w-0">
+                        <div className="font-display text-base font-medium text-[#16121a] break-words">
                           {cand.full_name}
                         </div>
-                        <div className="text-[11px] text-[#16121a80]">
+                        <div className="text-[11px] text-[#16121a80] break-words">
                           {cand.raw_title || cand.canonical_title || "No Title"}
                         </div>
                       </div>
-                      <div className="flex flex-wrap gap-1 justify-end">
+                      <div className="flex flex-wrap gap-1 justify-end shrink-0">
                         {Object.entries(cand.source_links).map(([sys, id]) => (
                           <CrmBadge key={`${sys}-${id}`} system={sys} recordId={id} />
                         ))}

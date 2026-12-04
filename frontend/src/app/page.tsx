@@ -177,48 +177,46 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#fdfdfd] text-[#16121a]">
-      {/* Kaboom Glass Top Navbar */}
+        {/* Top Navigation Bar (No brand logo, clean CRM header) */}
       <header className="sticky top-0 z-40 border-b border-black/10 bg-[#fdfdfde8] backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-4">
-            <img
-              src="/assets/kaboom-mark.png"
-              alt="Kaboom"
-              className="h-6 w-auto block"
-            />
-            <span className="hidden sm:inline-block h-5 w-px bg-black/10" />
-            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-[#f8f8f8] px-3 py-1 font-mono text-[11px] font-medium text-[#16121aa8]">
-              CROSS-CRM REVENUE GRAPH
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="font-sans text-lg font-semibold tracking-tight text-[#16121a] whitespace-nowrap">
+              ContactSync CRM
+            </span>
+            <span className="hidden sm:inline-block h-4 w-px bg-black/15" />
+            <span className="hidden sm:inline-flex items-center rounded-full border border-black/10 bg-[#f8f8f8] px-3 py-1 font-mono text-xs font-medium text-[#16121aa8] whitespace-nowrap">
+              Revenue Graph
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-[#00a1e038] bg-[#00a1e00d] px-2.5 py-1 font-mono text-[11px] text-[#0277a8]">
-              <img src="/assets/salesforce.svg" alt="" className="h-3.5 w-3.5" />
+          <div className="flex items-center gap-2 text-xs shrink-0">
+            <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-[#00a1e038] bg-[#00a1e00d] px-3 py-1 font-mono text-xs font-medium text-[#0277a8] whitespace-nowrap">
+              <img src="/assets/salesforce.svg" alt="" className="h-3.5 w-3.5 shrink-0" />
               Salesforce
               <span className="h-1.5 w-1.5 rounded-full bg-[#0e9e54]" />
             </span>
 
-            <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-[#ff7a5938] bg-[#ff7a590f] px-2.5 py-1 font-mono text-[11px] text-[#c7492a]">
-              <img src="/assets/hubspot.svg" alt="" className="h-3.5 w-3.5" />
+            <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-[#ff7a5938] bg-[#ff7a590f] px-3 py-1 font-mono text-xs font-medium text-[#c7492a] whitespace-nowrap">
+              <img src="/assets/hubspot.svg" alt="" className="h-3.5 w-3.5 shrink-0" />
               HubSpot
               <span className="h-1.5 w-1.5 rounded-full bg-[#0e9e54]" />
             </span>
 
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 py-1 font-mono text-[11px] text-[#16121aa8]">
-              <Database className="h-3.5 w-3.5 text-[#0e9e54]" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 py-1 font-mono text-xs font-medium text-[#16121aa8] whitespace-nowrap">
+              <Database className="h-3.5 w-3.5 text-[#0e9e54] shrink-0" />
               {metrics?.sqlite_journal_mode?.toUpperCase() || "WAL"}
             </span>
 
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ad30a538] bg-[#ad30a510] px-3 py-1 font-mono text-[11px] font-medium text-[#83247d]">
-              <Sparkles className="h-3.5 w-3.5 text-[#ad30a5]" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ad30a538] bg-[#ad30a510] px-3 py-1 font-mono text-xs font-medium text-[#83247d] whitespace-nowrap">
+              <Sparkles className="h-3.5 w-3.5 text-[#ad30a5] shrink-0" />
               {metrics?.llm_provider || "mock"}
             </span>
 
             <button
               type="button"
               onClick={() => void refreshState()}
-              className="inline-flex items-center gap-1.5 rounded-full border border-black/15 bg-white px-3 py-1 text-xs font-medium text-[#16121a] hover:bg-[#f6f6f6] transition"
+              className="inline-flex items-center gap-1.5 rounded-full border border-black/15 bg-white px-3.5 py-1 text-xs font-medium text-[#16121a] hover:bg-[#f6f6f6] transition whitespace-nowrap"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Refresh</span>
@@ -336,15 +334,15 @@ export default function HomePage() {
               <span className="h-2 w-2 rounded-full bg-[#0e9e54]" />
             </div>
             <div className="grid grid-cols-2 gap-2.5">
-              <div className="rounded-xl bg-[#f8f8f8] p-2.5">
-                <div className="text-[10px] text-[#16121a80]">Contacts</div>
-                <div className="font-display text-lg font-medium text-[#16121a]">
+              <div className="min-w-0 rounded-xl bg-[#f8f8f8] p-3">
+                <div className="text-[11px] font-medium text-[#16121a99] truncate">Contacts</div>
+                <div className="font-sans text-xl font-semibold text-[#16121a] tabular-nums">
                   {metrics?.unified_contacts ?? 0}
                 </div>
               </div>
-              <div className="rounded-xl bg-[#f8f8f8] p-2.5">
-                <div className="text-[10px] text-[#16121a80]">Outbox Sent</div>
-                <div className="font-display text-lg font-medium text-[#0e9e54]">
+              <div className="min-w-0 rounded-xl bg-[#f8f8f8] p-3">
+                <div className="text-[11px] font-medium text-[#16121a99] truncate">Outbox Sent</div>
+                <div className="font-sans text-xl font-semibold text-[#0e9e54] tabular-nums">
                   {dispatchedCount}
                 </div>
               </div>
@@ -370,7 +368,7 @@ export default function HomePage() {
         </aside>
 
         {/* Main Workspace Canvas */}
-        <main className="relative flex-1 overflow-hidden px-4 sm:px-6 lg:px-10 py-7 space-y-6">
+        <main className="relative flex-1 min-w-0 overflow-x-hidden px-4 sm:px-6 lg:px-10 py-7 space-y-6">
           {/* Subtle Kaboom signature ambient radial glow */}
           <div
             aria-hidden="true"
@@ -434,7 +432,7 @@ export default function HomePage() {
 
               {lastRun ? (
                 <div className="space-y-5">
-                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
                     {[
                       {
                         label: "Mode",
@@ -455,15 +453,16 @@ export default function HomePage() {
                     ].map((kpi) => (
                       <div
                         key={kpi.label}
-                        className="rounded-2xl border border-black/10 bg-white p-4 shadow-[0_1px_2px_rgba(22,18,26,0.03)]"
+                        className="min-w-0 rounded-2xl border border-black/10 bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(22,18,26,0.03)]"
                       >
-                        <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#16121a80]">
+                        <div className="font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[#16121a80] truncate">
                           {kpi.label}
                         </div>
                         <div
-                          className={`mt-1.5 font-display text-xl font-medium ${
+                          className={`mt-1.5 font-sans text-lg sm:text-xl font-semibold tracking-tight tabular-nums truncate ${
                             kpi.accent || "text-[#16121a]"
                           }`}
+                          title={String(kpi.value)}
                         >
                           {kpi.value}
                         </div>

@@ -55,9 +55,9 @@ export function DiffViewer({ diffs, filterOp }: DiffViewerProps) {
             className="rounded-2xl border border-black/10 bg-white shadow-[0_1px_2px_rgba(22,18,26,0.04)] overflow-hidden transition hover:border-black/20"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.06] bg-[#f8f8f8] px-5 py-3.5">
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5 min-w-0">
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium ${OP_BADGE[item.operation]}`}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium shrink-0 ${OP_BADGE[item.operation]}`}
                 >
                   {item.operation === "CREATE" && <CheckCircle2 className="h-3 w-3" />}
                   {item.operation === "UPDATE" && <FileDiff className="h-3 w-3" />}
@@ -68,20 +68,20 @@ export function DiffViewer({ diffs, filterOp }: DiffViewerProps) {
                   {item.operation}
                 </span>
 
-                <span className="font-display text-base font-medium text-[#16121a]">
+                <span className="font-display text-base font-medium text-[#16121a] break-words">
                   {afterName}
                 </span>
                 {afterCompany && (
-                  <span className="text-xs text-[#16121a80]">at {afterCompany}</span>
+                  <span className="text-xs text-[#16121a80] break-words">at {afterCompany}</span>
                 )}
                 {afterEmail && (
-                  <span className="rounded-full border border-black/10 bg-white px-2.5 py-0.5 font-mono text-[11px] text-[#16121aa8]">
+                  <span className="rounded-full border border-black/10 bg-white px-2.5 py-0.5 font-mono text-[11px] text-[#16121aa8] break-all">
                     {afterEmail}
                   </span>
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-2 text-xs shrink-0">
                 {Object.entries(item.source_ids).map(([sys, id]) => (
                   <CrmBadge key={`${sys}-${id}`} system={sys} recordId={id} />
                 ))}
@@ -121,11 +121,11 @@ export function DiffViewer({ diffs, filterOp }: DiffViewerProps) {
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2 font-mono text-[11px]">
-                        <div className="rounded-lg border border-[#b3261e2e] bg-[#b3261e0a] px-3 py-2 text-[#b3261e] break-all">
+                        <div className="min-w-0 rounded-lg border border-[#b3261e2e] bg-[#b3261e0a] px-3 py-2 text-[#b3261e] break-all">
                           <span className="font-bold select-none mr-1.5">-</span>
                           {formatValue(trace.rejected_value)}
                         </div>
-                        <div className="rounded-lg border border-[#0e9e5433] bg-[#0e9e540d] px-3 py-2 text-[#0b7a40] break-all">
+                        <div className="min-w-0 rounded-lg border border-[#0e9e5433] bg-[#0e9e540d] px-3 py-2 text-[#0b7a40] break-all">
                           <span className="font-bold select-none mr-1.5">+</span>
                           {formatValue(trace.chosen_value)}
                         </div>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Kaboom CRM | Cross-CRM Contact Sync & Conflict Resolution",
+  title: "ContactSync CRM | Cross-CRM Contact Sync & Conflict Resolution",
   description:
     "Enterprise Cross-CRM Contact Graph, Evidence-Grounded Conflict Resolution, and HITL Governance Console.",
 };

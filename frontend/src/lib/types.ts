@@ -103,6 +103,15 @@ export interface AuditProvenanceRecord {
   created_at: string;
 }
 
+export interface OutboxEvent {
+  event_id: string;
+  aggregate_id: string;
+  event_type: string;
+  payload_json: Record<string, unknown>;
+  status: "PENDING" | "DISPATCHED" | "FAILED";
+  created_at: string;
+}
+
 export interface MetricsResponse {
   sqlite_journal_mode: string;
   sqlite_synchronous: number;

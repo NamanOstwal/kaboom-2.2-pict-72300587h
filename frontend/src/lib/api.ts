@@ -3,6 +3,7 @@ import type {
   CanonicalContact,
   HitlReviewItem,
   MetricsResponse,
+  OutboxEvent,
   SyncRunResult,
 } from "./types";
 
@@ -78,6 +79,13 @@ export function fetchAuditLog(
 ): Promise<{ total: number; records: AuditProvenanceRecord[] }> {
   const qs = contactId ? `?contact_id=${encodeURIComponent(contactId)}` : "";
   return apiFetch(`/audit${qs}`);
+}
+
+export function fetchOutbox(
+  status?: string
+): Promise<{ total: number; events: OutboxEvent[] }> {
+  const qs = status && status !== "ALL" ? `?status=${encodeURIComponent(status)}` : "";
+  return apiFetch(`/outbox${qs}`);
 }
 
 export function fetchMetrics(): Promise<MetricsResponse> {

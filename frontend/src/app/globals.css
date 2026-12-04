@@ -2,7 +2,56 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bg: #fdfdfd;
+  --bg-1: #f8f8f8;
+  --bg-2: #f1f1f1;
+  --panel: #ffffff;
+  --panel-2: #f6f6f6;
+  --hairline: rgba(0, 0, 0, 0.12);
+  --hairline-2: rgba(0, 0, 0, 0.07);
+  --fg: #16121a;
+  --fg-2: rgba(22, 18, 26, 0.66);
+  --fg-3: rgba(22, 18, 26, 0.50);
+  --fg-4: rgba(22, 18, 26, 0.34);
+  --magenta: #ad30a5;
+  --magenta-soft: #b749b0;
+  --magenta-2: #982a91;
+  --purple: #83247d;
+  --purple-deep: #6f1f6a;
+  --green: #0e9e54;
+  --blue: #2a6fdb;
+  --red: #b3261e;
+}
+
 body {
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--magenta);
+  color: #ffffff;
+}
+
+.kaboom-eyebrow {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+  font-size: 11px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.kaboom-eyebrow::before {
+  content: "";
+  width: 22px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--magenta), transparent);
 }

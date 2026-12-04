@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Kaboom | Cross-CRM Contact Sync & Conflict Resolution",
+  title: "Kaboom CRM | Cross-CRM Contact Sync & Conflict Resolution",
   description:
-    "Event-driven Hexagonal Cross-CRM contact sync console with dry-run diffs, HITL review queue, and evidence-grounded provenance.",
+    "Enterprise Cross-CRM Contact Graph, Evidence-Grounded Conflict Resolution, and HITL Governance Console.",
 };
 
 export default function RootLayout({
@@ -14,7 +14,16 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="antialiased min-h-screen bg-slate-50 text-slate-900">
+      <head>
+        <link rel="preconnect" href="https://use.typekit.net" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://p.typekit.net" crossOrigin="anonymous" />
+        <link rel="stylesheet" href="https://use.typekit.net/zob2lpi.css" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        />
+      </head>
+      <body className="antialiased min-h-screen bg-[#fdfdfd] text-[#16121a] font-sans">
         {children}
       </body>
     </html>

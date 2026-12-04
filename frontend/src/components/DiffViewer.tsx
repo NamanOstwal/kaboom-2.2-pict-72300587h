@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
-import { AlertTriangle, CheckCircle2, FileDiff, GitMerge, MinusCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileDiff, MinusCircle } from "lucide-react";
 import type { SyncDiffItem } from "@/lib/types";
+import { CrmBadge } from "@/components/CrmBadge";
 
 interface DiffViewerProps {
   diffs: SyncDiffItem[];
@@ -10,10 +11,10 @@ interface DiffViewerProps {
 }
 
 const OP_BADGE: Record<SyncDiffItem["operation"], string> = {
-  CREATE: "bg-emerald-100 text-emerald-800 border-emerald-200",
-  UPDATE: "bg-sky-100 text-sky-800 border-sky-200",
-  FLAG_FOR_HUMAN: "bg-amber-100 text-amber-800 border-amber-200",
-  NO_OP: "bg-slate-100 text-slate-700 border-slate-200",
+  CREATE: "border-[#0e9e5438] bg-[#0e9e5412] text-[#0e9e54]",
+  UPDATE: "border-[#2a6fdb38] bg-[#2a6fdb12] text-[#2a6fdb]",
+  FLAG_FOR_HUMAN: "border-[#ad30a542] bg-[#ad30a512] text-[#83247d]",
+  NO_OP: "border-black/10 bg-[#f6f6f6] text-[#16121a80]",
 };
 
 function formatValue(val: unknown): string {
@@ -28,8 +29,13 @@ export function DiffViewer({ diffs, filterOp }: DiffViewerProps) {
 
   if (visible.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
-        No diff items match the current filter. Trigger a Dry-Run Preview or Live Sync above.
+      <div className="rounded-2xl border border-dashed border-black/15 bg-white p-12 text-center">
+        <p className="font-display text-lg text-[#16121a]">No diff items to display</p>
+        <p className="mt-1 text-sm text-[#16121a80]">
+          Trigger <span className="font-medium text-[#16121a]">Run Dry-Run Preview</span> or{" "}
+          <span className="font-medium text-[#ad30a5]">Execute Live Sync</span> above to inspect
+          cross-CRM field resolutions.
+        </p>
       </div>
     );
   }
@@ -46,28 +52,30 @@ export function DiffViewer({ diffs, filterOp }: DiffViewerProps) {
         return (
           <div
             key={`${item.target_contact_id}-${idx}`}
-            className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden"
+            className="rounded-2xl border border-black/10 bg-white shadow-[0_1px_2px_rgba(22,18,26,0.04)] overflow-hidden transition hover:border-black/20"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.06] bg-[#f8f8f8] px-5 py-3.5">
               <div className="flex flex-wrap items-center gap-2.5">
                 <span
-                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold ${OP_BADGE[item.operation]}`}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium ${OP_BADGE[item.operation]}`}
                 >
-                  {item.operation === "CREATE" && <CheckCircle2 className="h-3.5 w-3.5" />}
-                  {item.operation === "UPDATE" && <FileDiff className="h-3.5 w-3.5" />}
+                  {item.operation === "CREATE" && <CheckCircle2 className="h-3 w-3" />}
+                  {item.operation === "UPDATE" && <FileDiff className="h-3 w-3" />}
                   {item.operation === "FLAG_FOR_HUMAN" && (
-                    <AlertTriangle className="h-3.5 w-3.5" />
+                    <AlertTriangle className="h-3 w-3" />
                   )}
-                  {item.operation === "NO_OP" && <MinusCircle className="h-3.5 w-3.5" />}
+                  {item.operation === "NO_OP" && <MinusCircle className="h-3 w-3" />}
                   {item.operation}
                 </span>
 
-                <span className="font-semibold text-slate-900">{afterName}</span>
+                <span className="font-display text-base font-medium text-[#16121a]">
+                  {afterName}
+                </span>
                 {afterCompany && (
-                  <span className="text-xs text-slate-500">@ {afterCompany}</span>
+                  <span className="text-xs text-[#16121a80]">at {afterCompany}</span>
                 )}
                 {afterEmail && (
-                  <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700">
+                  <span className="rounded-full border border-black/10 bg-white px-2.5 py-0.5 font-mono text-[11px] text-[#16121aa8]">
                     {afterEmail}
                   </span>
                 )}
@@ -75,58 +83,54 @@ export function DiffViewer({ diffs, filterOp }: DiffViewerProps) {
 
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 {Object.entries(item.source_ids).map(([sys, id]) => (
-                  <span
-                    key={`${sys}-${id}`}
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] text-slate-700"
-                  >
-                    <GitMerge className="h-3 w-3 text-indigo-500" />
-                    {sys}:{id}
-                  </span>
+                  <CrmBadge key={`${sys}-${id}`} system={sys} recordId={id} />
                 ))}
-                <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-medium text-indigo-700">
-                  conf {(item.confidence_score * 100).toFixed(0)}%
+                <span className="rounded-full border border-[#ad30a533] bg-[#ad30a510] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#83247d]">
+                  {(item.confidence_score * 100).toFixed(0)}% conf
                 </span>
               </div>
             </div>
 
-            <div className="p-4 space-y-3">
-              <p className="text-sm text-slate-700">{item.summary_reasoning}</p>
+            <div className="p-5 space-y-3">
+              <p className="text-sm text-[#16121aa8] leading-relaxed">
+                {item.summary_reasoning}
+              </p>
 
               {item.field_diffs.length > 0 && (
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {item.field_diffs.map((trace, tIdx) => (
                     <div
                       key={`${trace.field_name}-${tIdx}`}
-                      className="rounded-lg border border-slate-200 bg-slate-50/50 p-3 text-xs"
+                      className="rounded-xl border border-black/[0.08] bg-[#fdfdfd] p-3.5 text-xs"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                        <span className="font-mono font-semibold text-slate-800">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                        <span className="font-mono font-semibold text-[#16121a]">
                           {trace.field_name}
                         </span>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded bg-violet-100 px-2 py-0.5 font-mono text-[11px] font-medium text-violet-800">
+                          <span className="rounded-full border border-[#ad30a533] bg-[#ad30a512] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#83247d]">
                             {trace.rule_applied}
                           </span>
-                          <span className="rounded bg-emerald-100 px-2 py-0.5 font-mono text-[11px] font-medium text-emerald-800">
+                          <span className="rounded-full border border-[#0e9e5438] bg-[#0e9e5412] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#0e9e54]">
                             evidence: {trace.evidence_id}
                           </span>
-                          <span className="rounded bg-slate-200 px-2 py-0.5 font-mono text-[11px] text-slate-700">
-                            src: {trace.winning_source}
+                          <span className="rounded-full border border-black/10 bg-[#f6f6f6] px-2.5 py-0.5 font-mono text-[11px] text-[#16121a80]">
+                            {trace.winning_source}
                           </span>
                         </div>
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2 font-mono text-[11px]">
-                        <div className="rounded border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-rose-900 break-all">
-                          <span className="font-bold select-none mr-1">-</span>
+                        <div className="rounded-lg border border-[#b3261e2e] bg-[#b3261e0a] px-3 py-2 text-[#b3261e] break-all">
+                          <span className="font-bold select-none mr-1.5">-</span>
                           {formatValue(trace.rejected_value)}
                         </div>
-                        <div className="rounded border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-emerald-900 break-all">
-                          <span className="font-bold select-none mr-1">+</span>
+                        <div className="rounded-lg border border-[#0e9e5433] bg-[#0e9e540d] px-3 py-2 text-[#0b7a40] break-all">
+                          <span className="font-bold select-none mr-1.5">+</span>
                           {formatValue(trace.chosen_value)}
                         </div>
                       </div>
-                      <p className="mt-2 text-slate-600">{trace.rationale}</p>
+                      <p className="mt-2 text-xs text-[#16121a80]">{trace.rationale}</p>
                     </div>
                   ))}
                 </div>

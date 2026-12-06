@@ -12,6 +12,30 @@
 
 ---
 
+## Live Deployed App (Vercel)
+
+- **Live URL:** [https://kaboom-crm-sync-web.vercel.app/](https://kaboom-crm-sync-web.vercel.app/)
+
+This project is deployed end-to-end on **Vercel** using the **Next.js 4-Tab Console** backed by the **FastAPI Sync Engine** (via Next.js server-side `/api/*` rewrites), live **Gemini (`gemini-3.5-flash-lite`)** LLM adjudication (plus an **Offline Heuristic Mode** toggle), and a **private Vercel Blob store** persisting SQLite WAL snapshots across serverless invocations.
+
+> *Note:* To keep this submitted repository (`kaboom-2.2-pict-72300587h`) focused on the zero-dependency fresh-clone local run, the Vercel deployment configuration (`vercel` Blob snapshot persistence and the `POST /reset` endpoint) lives in a dedicated private deployment mirror (`kaboom-crm-sync-vercel`).
+
+### How to Use & Reset the Live Website
+
+1. **Reset the Database Anytime (`Reset DB`):**
+   - Click the red **`Reset DB`** button in the top-right header (available from every tab).
+   - This clears all 6 persisted tables (`unified_contacts`, `sync_cursors`, `idempotency_log`, `hitl_review_queue`, `audit_provenance`, `outbox_events`) and removes the Vercel Blob snapshot so the app returns cleanly to `0` contacts and `0` outbox events.
+2. **Preview Safely (`Run Dry-Run Preview`):**
+   - On **Sync & Diffs**, optionally toggle **Offline Heuristic Mode** (unchecked = live Gemini LLM; checked = deterministic local heuristics), then click **Run Dry-Run Preview** to inspect all proposed merges, `KEEP_SEPARATE` decisions, and `evidence_id` badges without writing to the database.
+3. **Commit & Verify Idempotency (`Execute Live Sync`):**
+   - Click **Execute Live Sync** to commit unified contacts, enqueue/dispatch outbox events, and populate the **HITL Queue**. Click **Execute Live Sync** a second time immediately after to observe `Idemp. Drop` skipping unchanged payloads.
+4. **Resolve Human Reviews (`HITL Queue`):**
+   - Switch to **HITL Queue** to review escalated clusters (shared inboxes, partial/missing identifiers, etc.), read supporting activity evidence, and click **Approve Merge**, **Keep Separate**, or **Ignore**.
+5. **Inspect Field Provenance (`Contacts CRM` & `Outbox & Audit`):**
+   - Open **Contacts CRM** and click **Trace** on any golden contact to inspect per-field `rule_applied` and evidence provenance, or switch to **Outbox & Audit** to view dispatched egress events and audit entries.
+
+---
+
 ## Quickstart (3 Commands from a Fresh Clone)
 
 Runs end-to-end locally with zero external infrastructure (SQLite in WAL mode + deterministic offline LLM fallback when no API key is configured in `.env`):

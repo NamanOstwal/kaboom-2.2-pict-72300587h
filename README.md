@@ -8,7 +8,7 @@
 
 ## Demo Video
 
-*[Add link to your 2–3 minute Loom screen recording with voice walkthrough before submitting]*
+*https://drive.google.com/file/d/1_6V3EEVnuSVpr1w77CWIa4ttMEaR5nWb/view?usp=sharing*
 
 ---
 

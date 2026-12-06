@@ -1,14 +1,14 @@
 # Kaboom AI Take-Home: 2.2 Cross-CRM Contact Sync & Conflict Resolution Engine
 
 - **Name:** Naman Ostwal
-- **College and roll number:** *Pune Insitute of Computer Technology & E2K231399*
+- **College and roll number:** *Pune Institute of Computer Technology & E2K231399*
 - **Problem:** 2.2 Cross-CRM contact sync with conflict resolution
 
 ---
 
 ## Demo Video
 
-*https://drive.google.com/file/d/1_6V3EEVnuSVpr1w77CWIa4ttMEaR5nWb/view?usp=sharing*
+- **2–3 Minute Interview Walkthrough:** [Watch Demo Video on Google Drive](https://drive.google.com/file/d/1_6V3EEVnuSVpr1w77CWIa4ttMEaR5nWb/view?usp=sharing)
 
 ---
 
@@ -83,25 +83,29 @@ Copy `.env.example` to `.env` if you want to enable a live LLM provider (never c
 
 ## How to Run the Evaluation Set and Results
 
-Command:
+Commands:
 ```bash
+# Deterministic offline mode (zero API keys required)
+python eval/run_eval.py --mock-llm
+
+# Live LLM mode (uses .env provider, falls back cleanly if unconfigured)
 python eval/run_eval.py
 ```
 
-Observed results on the 16 curated test cases (`eval/eval_dataset.json`) in deterministic offline mode (`Provider: mock`):
+Observed results on the 16 curated test cases (`eval/eval_dataset.json`):
 
-| Metric | Score |
-| :--- | :--- |
-| **Overall Decision Accuracy** | **100.0% (16/16)** |
-| **Merge Precision** | **100.0%** |
-| **Merge Recall** | **100.0%** |
-| **Merge F1 Score** | **100.0%** |
-| **Human-Handoff (`FLAG_FOR_HUMAN`) Recall** | **100.0%** |
-| **Shared-Inbox Trap Safety** | **100.0%** |
-| **Citation Grounding Rate** | **100.0%** |
-| **Avg / P95 Latency** | **0.22 ms / 1.72 ms** |
+| Metric | Offline Fallback (`mock`) | Live Gemini (`gemini-3.5-flash-lite`) |
+| :--- | :--- | :--- |
+| **Overall Decision Accuracy** | **100.0% (16/16)** | **100.0% (16/16)** |
+| **Merge Precision** | **100.0%** | **100.0%** |
+| **Merge Recall** | **100.0%** | **100.0%** |
+| **Merge F1 Score** | **100.0%** | **100.0%** |
+| **Human-Handoff (`FLAG_FOR_HUMAN`) Recall** | **100.0%** | **100.0%** |
+| **Shared-Inbox Trap Safety** | **100.0%** | **100.0%** |
+| **Citation Grounding Rate** | **100.0%** | **100.0%** |
+| **Avg / P95 Latency** | **0.26 ms / 1.36 ms** | **1057.66 ms / 2120.98 ms** |
 
-Test suite (`pytest -v`): **10 passed** covering E.164/title/shared-inbox normalization, O(1) DSU blocking & evidence slicing, SQLite WAL batched `BEGIN IMMEDIATE` commits, cursor filtering, dry-run non-mutation, and SHA-256 idempotency replay protection.
+Test suite (`pytest -v`): **13 passed** covering DSU transitive closure & incoming-only sub-bucket blocking, E.164/title/shared-inbox normalization, SQLite WAL batched `BEGIN IMMEDIATE` commits, cursor filtering, dry-run non-mutation, intra-batch & cross-run SHA-256 idempotency, concurrent sync lock safety, and anti-hallucination citation/corroboration guardrails.
 
 ---
 

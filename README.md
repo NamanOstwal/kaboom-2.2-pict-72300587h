@@ -1,7 +1,7 @@
 # Kaboom AI Take-Home: 2.2 Cross-CRM Contact Sync & Conflict Resolution Engine
 
 - **Name:** Naman Ostwal
-- **College and roll number:** *Pune Institute of Computer Technology & E2K231399*
+- **College and roll number:** *Pune Institute of Computer Technology & 42429*
 - **Problem:** 2.2 Cross-CRM contact sync with conflict resolution
 
 ---

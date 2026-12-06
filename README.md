@@ -48,7 +48,7 @@ uvicorn backend.app.main:app --reload --port 8000
 cd frontend && npm install && npm run dev
 ```
 
-Open `http://localhost:3000` in your browser to use the **3-Tab Sync, HITL Review, and Provenance Console**.
+Open `http://localhost:3000` in your browser to use the **4-Tab Sync, HITL, Contacts, and Outbox Console**.
 
 ---
 
@@ -74,9 +74,10 @@ Copy `.env.example` to `.env` if you want to enable a live LLM provider (never c
    python scripts/demo_incremental.py
    ```
 3. **Interactive UI Console (`http://localhost:3000`):**
-   - **Tab 1 — Sync & Dry-Run Diffs:** Click **Run Dry-Run Preview** to inspect Git-style field diffs (`- rejected` / `+ chosen`, `rule_applied`, and `evidence_id` badges), then click **Execute Live Sync** to commit atomically.
-   - **Tab 2 — HITL Review Queue:** Inspect flagged ambiguous clusters (shared-inbox trap `sales@aperture-analytics.io` and partial match `S. K. Patel` vs `Sanjay Patel`), review supporting snippets, and click **Approve Merge**, **Keep Separate**, or **Ignore**.
-   - **Tab 3 — Unified Contacts & Provenance:** Search golden contacts and click any row to open the slide-over audit drawer with full field-by-field provenance.
+   - **Tab 1 — Sync & Diffs:** Click **Run Dry-Run Preview** to inspect Git-style field diffs (`- rejected` / `+ chosen`, `rule_applied`, and `evidence_id` badges), then click **Execute Live Sync** to commit atomically.
+   - **Tab 2 — HITL Queue:** Inspect flagged ambiguous clusters (shared-inbox trap `sales@aperture-analytics.io` and partial match `S. K. Patel` vs `Sanjay Patel`), review supporting snippets, and click **Approve Merge**, **Keep Separate**, or **Ignore**.
+   - **Tab 3 — Contacts CRM:** Search golden contacts and click any row (or **Trace**) to open the slide-over audit drawer with full field-by-field provenance.
+   - **Tab 4 — Outbox & Audit:** Inspect asynchronous downstream CRM egress events (`PENDING` → `DISPATCHED`) alongside the immutable audit provenance stream.
 
 ---
 
@@ -106,22 +107,23 @@ Test suite (`pytest -v`): **10 passed** covering E.164/title/shared-inbox normal
 
 ## Architecture
 
-Built using a **Hexagonal (Ports & Adapters) Architecture** separating domain models and rules (`backend/app/domain/`) from abstract ports (`backend/app/ports/`) and swappable infrastructure adapters (`backend/app/adapters/`):
+Built around a **hybrid deterministic + selective AI philosophy** (minimize latency, minimize compute/LLM spend, and enforce strict trust guardrails) using a **Hexagonal (Ports & Adapters), Event-Driven Architecture** that isolates domain models and policy rules (`backend/app/domain/`) from abstract ports (`backend/app/ports/`) and swappable infrastructure adapters (`backend/app/adapters/`):
 
-```text
-  [CRM JSON/CSV Exports] ──> CRMConnectorPort ──> Stage 1: Cursor + SHA-256 Idempotency
-                                                        │
-                                                        ▼
-  [activities.json] ──> ActivityIndex (O(1) Slicing)    Stage 2: Normalizer + O(1) Inverted Hash + DSU
-                                                        │
-                                                        ▼
-  [Instructor LLM / Fallback] <── ConflictAdjudicatorPort <── Stage 3: 0ms Fast-Path + Scatter-Gather (asyncio.gather)
-                                                        │
-                                                        ▼
-  [SQLite WAL + Outbox] <── StateRepositoryPort <── Stage 4: Single Batched BEGIN IMMEDIATE Transaction
-         │
-         └──> AsyncOutboxWorker (asyncio loop) ──> Simulated Downstream CRM Egress
-```
+### 1. Hexagonal System Architecture & 5-Stage Pipeline
+
+> Core sync rules stay completely decoupled from storage, CRM APIs, and AI providers—enabling zero-dependency local runs today and drop-in distributed scaling behind the same ports.
+
+<p align="center">
+  <img width="640" alt="Hexagonal System Architecture and 5-Stage Data Pipeline" src="https://github.com/user-attachments/assets/b26f3816-c909-4cc9-9682-17d77518b0dc" />
+</p>
+
+### 2. Hybrid Conflict Resolution Decision Flow (Speed, Cost & Trust Funnel)
+
+> Unchanged repeats drop at `O(1)`, clean singletons and identical pairs bypass the LLM at `0 ms` (`$0` token cost), and only genuine conflicts invoke Gemini (with automatic deterministic fallback) before external policy guardrails validate confidence and citations.
+
+<p align="center">
+  <img width="100%" alt="Hybrid Conflict Resolution Decision Flow" src="https://github.com/user-attachments/assets/9d9d09ec-7bfd-4d56-a8d5-06ca6ccfc880" />
+</p>
 
 ### Production Migration Path (Ports -> Distributed Stack)
 Because storage, outbox queueing, CRM ingestion, and AI adjudication sit behind ABC ports:
